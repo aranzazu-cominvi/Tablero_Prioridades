@@ -1,0 +1,46 @@
+# Reunión de Resultados COMINVI — notas para continuar el trabajo
+
+Responsable: Gibrán Ochoa Hernández (Supervisor de Procesos, COMINVI). **Trabaja en español**: respuestas, textos de la interfaz y mensajes de commit en español.
+Perfil de trabajo: proyectos de mejora para la visualización de resultados en una empresa minera, formatos y KPIs por departamento.
+
+## Qué es
+Un solo archivo HTML (artefacto de Claude) con el dashboard de la reunión diaria de resultados y, dentro, un **tablero de proyección** a pantalla completa para supervisores.
+
+- Artefacto publicado: https://claude.ai/artifact/FngmnPnRRka7mP6qVZwGqV (slug `77c0ebdc-08c5-4609-a304-e24b7d019288`)
+- Stack: React 18 UMD + Recharts + Babel-standalone (JSX en el navegador) + SheetJS 0.18.5, todo por CDN. No hay bundler.
+- `src/Dashboard_Editable.jsx` es la **fuente** (~9,100 líneas). `index.html` es el resultado de compilarla con `python3 build.py` (inserta el JSX en `src/template.html`). No edites `index.html` a mano.
+
+## Flujo de trabajo
+1. Editar `src/Dashboard_Editable.jsx`.
+2. Revisar sintaxis: `esbuild src/Dashboard_Editable.jsx --loader:.jsx=jsx --outfile=/dev/null`.
+3. `python3 build.py` → regenera `index.html`.
+4. Publicar al artefacto (`publish_files` con slug arriba, `base_version` = versión vigente de `get_artifact`, archivo `index.html`). Si el clasificador rechaza la primera llamada, reenviar la misma una vez.
+5. Commit de `src/` e `index.html` juntos.
+
+## Datos compartidos (base de datos del artefacto)
+Los datos viven en la BD del artefacto, no en el repo. Documentos en `dashboard/<clave>` con forma `{"value":"<JSON string>"}`; en el código se leen con `useSharedData(clave, valorInicial)`.
+- `cominvi-prioridades-v1`: prioridades semanales (semana, ini, fin, meta, obras con plan/real/disparos/fechaDisp/estado).
+- `cominvi-prioridades-mensuales-v1`: prioridades del mes.
+- `cominvi-desarrollo-v1`: datos compactos del Excel de Desarrollo.
+- `cominvi-disparos-prog-v1`: proyección de disparos programados (escena 3 del tablero). Hoy se transcribe a mano; falta un cargador.
+
+## Tablero de proyección (`TableroProyeccion`)
+Escenario de 1920×1080 escalado, escenas que rotan solas: `semana` → `mes` → `disparos` (`TP_ESCENAS`). Tema claro.
+- Listas largas con scroll automático (`TpListaAuto`): duración de escena = max(30 s, ciclo de la lista + 3 s), tope 150 s.
+- Estado de una obra: `prioEstadoKey(o, meta, modo, ini)` + `tpPrep`. Colores en `TP_ESTADOS`. Semanal: sin disparos hechos pasa de "espera" a "alerta" al vencer su fecha; con avance < 50 % = crítica, 50 %–meta = en riesgo, ≥ meta = cumplida.
+- En el tablero "Cara de tope cerrada" se muestra como "Cumplida".
+- Escena semanal: izquierda medidor + 4 módulos sombreados por avance (rojo < 50 %, naranja 50–99 %, verde 100 %; números en negro); derecha bloques grandes: nombre al centro, % + barra larga + metros a la derecha (ya sin calendario de turnos).
+- Escena de disparos: todas las obras con disparo programado hoy y los 2 días siguientes (encabezado con día y fecha dd/mm/aa), prioritarias en amarillo, recortada hasta donde llegue `prog.hasta`.
+- Logo COMINVI arriba a la derecha (`TP_LOGO`, PNG base64 con fondo transparente); sobre el título va "COMINVI · DESARROLLO".
+
+## Cargadores de Excel
+- `parsePresentacionExcel`: Presentación de resultados del mes. La hoja `APEGO DESARROLLO` es **opcional** (el Excel de Diciembre ya no la trae; sin ella se conservan obras críticas y adherencia).
+- `parseDesarrolloExcel`: Reporte de Desarrollo (`Plan mes` y `Planeacion sem`).
+
+## Pruebas locales
+El entorno de pruebas no carga fuentes ni CDN. Para ver el tablero se compila solo la sección del tablero con esbuild (con stubs de `useSharedData` y `prioEstadoKey`) y se captura con Playwright. La fuente de respaldo es más ancha que Barlow Condensed (la real), así que un texto que se amontona en la prueba suele estar bien en producción.
+
+## Pendientes
+- Cargador para la proyección de disparos (`cominvi-disparos-prog-v1`): definir cómo llegará la proyección de la semana siguiente (Excel, imagen o tabla).
+- Significado de las celdas rosas en la tabla de disparos programados (hoy cuentan como disparos normales).
+- Diferencia 104.6 % vs 110.1 % en Extracción.
