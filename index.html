@@ -1735,7 +1735,7 @@ function TurnoTable({ title, rows, onSave, editMode, fecha, onSaveFecha }) {
                     onChange={(e) => updateCell(i, "estatus", e.target.value)}
                   />
                 ) : (
-                  <UnaLinea><span style={{ textTransform: "uppercase" }}>{r.estatus}</span></UnaLinea>
+                  <div style={{ textTransform: "uppercase", fontSize: "0.8em", whiteSpace: "normal", overflowWrap: "break-word", wordBreak: "normal", lineHeight: 1.25 }}>{r.estatus}</div>
                 )}
               </td>
               <td>
@@ -1845,7 +1845,7 @@ function DisparosTable({ title, rows, onSave, editMode, fecha, onSaveFecha }) {
                 {editMode ? <input style={{ ...inp, textAlign: "left" }} value={r.obra} onChange={(e) => updateCell(i, "obra", e.target.value)} /> : <UnaLinea>{r.obra}</UnaLinea>}
               </td>
               <td>
-                {editMode ? <input style={inp} value={r.estatus} onChange={(e) => updateCell(i, "estatus", e.target.value)} /> : <UnaLinea><span style={{ textTransform: "uppercase" }}>{r.estatus}</span></UnaLinea>}
+                {editMode ? <input style={inp} value={r.estatus} onChange={(e) => updateCell(i, "estatus", e.target.value)} /> : <div style={{ textTransform: "uppercase", fontSize: "0.8em", whiteSpace: "normal", overflowWrap: "break-word", wordBreak: "normal", lineHeight: 1.25 }}>{r.estatus}</div>}
               </td>
               <td>
                 {editMode ? (
