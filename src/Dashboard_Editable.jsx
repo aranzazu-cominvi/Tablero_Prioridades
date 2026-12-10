@@ -1827,8 +1827,8 @@ function DisparosTable({ title, rows, onSave, editMode, fecha, onSaveFecha }) {
                 )}
               </td>
               {hayCom && (
-                <td style={{ textAlign: "left", fontSize: 13, color: "#C0392B", fontWeight: 600 }}>
-                  {editMode ? <input style={{ ...inp, fontSize: 13 }} value={r.demora || ""} onChange={(e) => updateCell(i, "demora", e.target.value)} /> : <UnaLinea>{r.demora || ""}</UnaLinea>}
+                <td style={{ textAlign: "left", fontSize: 14, color: "#C0392B", fontWeight: 600, verticalAlign: "middle" }}>
+                  {editMode ? <input style={{ ...inp, fontSize: 14 }} value={r.demora || ""} onChange={(e) => updateCell(i, "demora", e.target.value)} /> : <div style={{ whiteSpace: "normal", overflowWrap: "anywhere", lineHeight: 1.25 }}>{r.demora || ""}</div>}
                 </td>
               )}
               {editMode && (
