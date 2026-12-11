@@ -1762,7 +1762,7 @@ function DisparosTable({ title, rows, onSave, editMode, fecha, onSaveFecha }) {
   function deleteRow(i) {
     onSave(rows.filter((_, idx) => idx !== i));
   }
-  const totalLong = rows.reduce((a, r) => a + (r.long || 0), 0);
+  const totalLong = rows.reduce((a, r) => a + (r.flag === 0 ? 0 : (r.long || 0)), 0); // las filas con ✕ no suman
   const hayCom = editMode || rows.some((r) => r.demora);
   const inp = { width: "100%", border: "1px solid #D8E0EA", borderRadius: 6, padding: "4px 6px", fontSize: 15, fontFamily: "'Inter', sans-serif" };
   return (
