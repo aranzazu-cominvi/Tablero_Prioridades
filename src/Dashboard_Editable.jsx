@@ -1193,12 +1193,12 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
         .sg-t-nd { --c: #5B6B7D; --t: #EEF1F4; }
         .sg-kpi .sg-kpi-ico { background: var(--t); color: var(--c); }
         .sg-kpi .sg-kpi-num, .sg-kpi .sg-kpi-sub { color: var(--c); }
-        .sg-rit-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-        .sg-sec { display: flex; align-items: center; gap: 12px; margin: 22px 2px 12px; }
+        .sg-rit-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .sg-sec { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 38px 2px 20px; }
         .sg-sec b { font-family: 'Barlow Condensed', sans-serif; font-size: 23px; letter-spacing: 0.06em; color: #16202E; text-transform: uppercase; font-weight: 700; line-height: 1.05; }
         .sg-sec em { font-style: normal; background: #16202E; color: #FFFFFF; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
         .sg-sec i { flex: 1; height: 1px; background: #D5DDE6; }
-        .sg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 14px; }
+        .sg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px; }
         .sg-card { background: #FFFFFF; border: 1px solid #E1E7EE; border-left: 6px solid var(--c); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
         .sg-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .sg-loc { display: inline-flex; align-items: center; gap: 7px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; color: #16202E; line-height: 1.1; }
@@ -1279,7 +1279,7 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
       </div>
 
       <div>
-        <div className="sg-sec"><b>RIT · Pláticas de seguridad</b><i /></div>
+        <div className="sg-sec"><i /><b>RIT · Pláticas de seguridad</b><i /></div>
         <div className="sg-rit-row">
           {[["ultima", "Plática de hoy"], ["siguiente", "Plática de mañana"]].map(([k, titulo]) => {
             const p = (rit && rit[k]) || { tema: "", responsable: "", fecha: "" };
@@ -1309,7 +1309,7 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
 
       <div className="sg-main">
         <div>
-          <div className="sg-sec"><b>Incidentes y condiciones del día</b><em>{listaIncs.length + condiciones.length}</em><i /></div>
+          <div className="sg-sec"><i /><b>Incidentes y condiciones del día</b><em>{listaIncs.length + condiciones.length}</em><i /></div>
           <div className="sg-cards">
             <datalist id="sg-tipos">{SG_TIPOS_SUGERIDOS.map((t) => <option key={t} value={t} />)}</datalist>
             {!editMode && listaIncs.length === 0 && (
