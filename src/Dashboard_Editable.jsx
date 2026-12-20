@@ -1112,6 +1112,29 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
   const nCondiciones = kpiVal("condiciones", condiciones.length);
   const nDetenidas = condiciones.filter((c) => c.estado.clave === "rojo").length;
   const toneNum = (n, tono) => (n > 0 ? tono : "verde");
+  const ORDEN_ESTADOS = ["rojo", "naranja", "verde", "nd"];
+  const gruposEstado = ORDEN_ESTADOS.map((clave) => ({ clave, label: SG_ESTADOS[clave], items: condiciones.filter((c) => c.estado.clave === clave) })).filter((g) => g.items.length > 0);
+  const vistaCond = (c) => (
+    <article className={"sg-card sg-t-" + c.estado.clave} key={"cond" + c.i}>
+      <div className="sg-card-top">
+        {c.ubic ? <span className="sg-loc"><SgIcono nombre="pin" size={22} />{c.ubic}</span> : <span className="sg-lab">Ubicación no indicada</span>}
+        <span className="sg-pill"><i />{c.estado.label}</span>
+      </div>
+      {c.tipo && (
+        <div>
+          <div className="sg-lab">Tipo de condición</div>
+          <div className="sg-tipo">{c.tipo}</div>
+        </div>
+      )}
+      <p className="sg-desc">{c.texto}</p>
+      {c.accion && (
+        <div className="sg-accion">
+          <SgIcono nombre="tarea" size={22} />
+          <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{c.accion}</b></div>
+        </div>
+      )}
+    </article>
+  );
   const kpiEditable = (campo, auto, valor, etiqueta, icono, tono, subExtra) => (
     <div className={"sg-kpi sg-t-" + toneNum(valor, tono)}>
       <div className="sg-kpi-ico"><SgIcono nombre={icono} size={28} /></div>
@@ -1253,11 +1276,8 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
             {editMode && (
               <button type="button" className="sg-add" onClick={addIncidente}>+ Agregar incidente / accidente</button>
             )}
-            {!editMode && condiciones.length === 0 && (
-              <div className="sg-ok"><SgIcono nombre="check" size={22} />Sin condiciones inseguras detectadas</div>
-            )}
-            {condVista.map((c) => (
-              editMode ? (
+            {editMode && condVista.map((c) => (
+              (
                 <article className={"sg-card sg-t-" + c.estado.clave} key={"cond" + c.i}>
                   <div className="sg-card-top">
                     <span className="sg-lab" style={{ color: "var(--c)" }}>Condición {c.i + 1}</span>
@@ -1278,32 +1298,26 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
                   <label><span className="sg-lab">Descripción del evento</span><textarea className="sg-in" rows={3} placeholder="Describe la condición" value={c.texto} onChange={(e) => updateCond(c.i, "texto", e.target.value)} /></label>
                   <label><span className="sg-lab">Acción requerida</span><input className="sg-in" placeholder="Qué se necesita para atenderla" value={c.accion} onChange={(e) => updateCond(c.i, "accion", e.target.value)} /></label>
                 </article>
-              ) : (
-                <article className={"sg-card sg-t-" + c.estado.clave} key={"cond" + c.i}>
-                  <div className="sg-card-top">
-                    {c.ubic ? <span className="sg-loc"><SgIcono nombre="pin" size={22} />{c.ubic}</span> : <span className="sg-lab">Ubicación no indicada</span>}
-                    <span className="sg-pill"><i />{c.estado.label}</span>
-                  </div>
-                  {c.tipo && (
-                    <div>
-                      <div className="sg-lab">Tipo de condición</div>
-                      <div className="sg-tipo">{c.tipo}</div>
-                    </div>
-                  )}
-                  <p className="sg-desc">{c.texto}</p>
-                  {c.accion && (
-                    <div className="sg-accion">
-                      <SgIcono nombre="tarea" size={22} />
-                      <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{c.accion}</b></div>
-                    </div>
-                  )}
-                </article>
               )
             ))}
             {editMode && (
               <button type="button" className="sg-add" onClick={addCond}>+ Agregar condición</button>
             )}
           </div>
+
+          {!editMode && condiciones.length === 0 && (
+            <div className="sg-cards" style={{ marginTop: 18 }}>
+              <div className="sg-ok"><SgIcono nombre="check" size={22} />Sin condiciones inseguras detectadas</div>
+            </div>
+          )}
+          {!editMode && gruposEstado.map((g) => (
+            <div className={"sg-grupo sg-t-" + g.clave} key={"grupo" + g.clave}>
+              <div className="sg-grupo-tit"><i /><span><b>{g.label}</b><em>{g.items.length}</em></span><i /></div>
+              <div className="sg-cards">
+                {g.items.map((c) => vistaCond(c))}
+              </div>
+            </div>
+          ))}
 
           {mostrarEvidencia && (editMode || (evidencias && evidencias.length > 0)) && (
             <div className="seg-panel" style={{ marginTop: 18 }}>
@@ -1615,6 +1629,12 @@ function SgEstilos() {
         .sg-desc { margin: 0; font-size: 15px; line-height: 1.45; color: #334155; }
         .sg-accion { display: flex; gap: 12px; align-items: flex-start; background: var(--t); border-radius: 9px; padding: 10px 12px; color: var(--c); }
         .sg-accion b { display: block; font-size: 15px; color: #16202E; margin-top: 2px; }
+        .sg-grupo { margin-top: 26px; }
+        .sg-grupo-tit { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 14px; }
+        .sg-grupo-tit i { flex: 1; height: 2px; background: var(--c); opacity: 0.25; border-radius: 2px; }
+        .sg-grupo-tit span { display: inline-flex; align-items: center; gap: 10px; background: var(--t); color: var(--c); border-radius: 999px; padding: 6px 8px 6px 18px; }
+        .sg-grupo-tit b { font-family: 'Barlow Condensed', sans-serif; font-size: 21px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
+        .sg-grupo-tit em { font-style: normal; background: var(--c); color: #FFFFFF; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
         .sg-ok { display: flex; gap: 10px; align-items: center; background: #E6F4EC; color: #1B7F4B; border: 1px solid #CBE7D6; border-radius: 10px; padding: 12px 16px; font-weight: 600; font-size: 15px; grid-column: 1 / -1; }
         .sg-rit { background: #FFFFFF; border: 1px solid #E1E7EE; border-top: 4px solid #1B7F4B; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
         .sg-rit-dia { display: flex; align-items: center; gap: 8px; color: #1B7F4B; font-weight: 700; font-size: 12.5px; letter-spacing: 0.09em; text-transform: uppercase; }
