@@ -1058,6 +1058,18 @@ const SG_TIPOS_INC = {
   DE: { label: "Daño a equipo", clave: "nd" },
 };
 
+const SG_ESTADOS = { verde: "Controlada", naranja: "Requiere atención", rojo: "Actividad detenida", nd: "Sin estado indicado" };
+const SG_TIPOS_SUGERIDOS = ["Condición en cielo", "Encharcamiento", "Caído de roca", "Atmósfera y ventilación"];
+
+// Un registro de condición puede ser texto libre (se interpreta) o un objeto editado {ubic, tipo, estado, texto, accion}.
+function sgNormCondicion(n) {
+  if (n && typeof n === "object") {
+    const clave = SG_ESTADOS[n.estado] ? n.estado : "nd";
+    return { ubic: n.ubic || "", tipo: n.tipo || "", estado: { clave, label: SG_ESTADOS[clave] }, texto: String(n.texto || "").trim(), accion: n.accion || "" };
+  }
+  return { ...sgParseCondicion(n), texto: String(n || "").trim() };
+}
+
 const SG_DIAS_SEM = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 function sgFechaCompleta(iso) {
   if (!iso) return "";
@@ -1088,7 +1100,7 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
     onSaveIncidentes(incidentes.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
   }
   function addIncidente() {
-    onSaveIncidentes([...incidentes, { folio: "", tipo: "DE", descripcion: "", turno: "", fecha: "" }]);
+    onSaveIncidentes([...incidentes, { folio: "", tipo: "DE", descripcion: "", turno: "", fecha: "", ubic: "", estado: "", accion: "" }]);
   }
   function deleteIncidente(i) {
     onSaveIncidentes(incidentes.filter((_, idx) => idx !== i));
@@ -1100,8 +1112,16 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
   function updateNota(i, value) {
     onSaveNotas(notas.map((n, idx) => (idx === i ? value : n)));
   }
-  function addNota() {
-    onSaveNotas([...notas, ""]);
+  function addCond() {
+    onSaveNotas([...notas, { ubic: "", tipo: "", estado: "nd", texto: "", accion: "" }]);
+  }
+  function updateCond(i, campo, valor) {
+    onSaveNotas(notas.map((n, idx) => {
+      if (idx !== i) return n;
+      const b = sgNormCondicion(n);
+      const base = { ubic: b.ubic, tipo: b.tipo === "Condición reportada" ? "" : b.tipo, estado: b.estado.clave, texto: b.texto, accion: b.accion };
+      return { ...base, [campo]: valor };
+    }));
   }
   function deleteNota(i) {
     onSaveNotas(notas.filter((_, idx) => idx !== i));
@@ -1124,11 +1144,34 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
   const fechaRep = (kpis && kpis.fechaReporte) || hoyIso;
   const listaIncs = Array.isArray(incidentes) ? incidentes : [];
   const listaNotas = Array.isArray(notas) ? notas : [];
-  const condiciones = listaNotas.map((t, i) => ({ i, texto: String(t || "").trim(), ...sgParseCondicion(t) })).filter((c) => c.texto);
-  const nAccidentes = listaIncs.filter((x) => x.tipo === "ACT" || x.tipo === "AP").length;
-  const nIncidentes = listaIncs.length - nAccidentes;
+  const condTodas = listaNotas.map((n, i) => ({ i, ...sgNormCondicion(n) }));
+  const condiciones = condTodas.filter((c) => c.texto || c.ubic || c.accion);
+  const condVista = editMode ? condTodas : condiciones;
+  const autoAcc = listaIncs.filter((x) => x.tipo === "ACT" || x.tipo === "AP").length;
+  const autoInc = listaIncs.length - autoAcc;
+  const kpiVal = (campo, auto) => (typeof kpis[campo] === "number" ? kpis[campo] : auto);
+  const setKpi = (campo, v) => { const nuevo = { ...kpis }; if (v === "" || v == null) delete nuevo[campo]; else nuevo[campo] = Number(v); onSaveKpis(nuevo); };
+  const nAccidentes = kpiVal("accidentes", autoAcc);
+  const nIncidentes = kpiVal("incidentes", autoInc);
+  const nCondiciones = kpiVal("condiciones", condiciones.length);
   const nDetenidas = condiciones.filter((c) => c.estado.clave === "rojo").length;
   const toneNum = (n, tono) => (n > 0 ? tono : "verde");
+  const kpiEditable = (campo, auto, valor, etiqueta, icono, tono, subExtra) => (
+    <div className={"sg-kpi sg-t-" + toneNum(valor, tono)}>
+      <div className="sg-kpi-ico"><SgIcono nombre={icono} size={28} /></div>
+      <div>
+        {editMode ? (
+          <input className="sg-kpi-input" type="number" min="0" placeholder={String(auto)} value={typeof kpis[campo] === "number" ? kpis[campo] : ""} onChange={(e) => setKpi(campo, e.target.value)} />
+        ) : (
+          <div className="sg-kpi-num">{valor}</div>
+        )}
+        <div className="sg-kpi-et">{etiqueta}</div>
+        {editMode ? (
+          <div className="sg-kpi-sub" style={{ color: "#8492A6" }}>Automático: {auto} · vacío = automático</div>
+        ) : (valor === 0 && campo !== "condiciones" ? <div className="sg-kpi-sub">Sin registros</div> : subExtra)}
+      </div>
+    </div>
+  );
 
   return (
     <div className="sg-root" style={{ display: "flex", flexDirection: "column", gap: 0 }}>
@@ -1218,6 +1261,14 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
         .sg-rit-meta { display: flex; flex-direction: column; gap: 7px; font-size: 14.5px; color: #52606D; border-top: 1px dashed #E1E7EE; padding-top: 10px; margin-top: 2px; }
         .sg-rit-meta div { display: flex; align-items: center; gap: 9px; }
         .sg-rit-meta svg { color: #1B7F4B; }
+        .sg-in { width: 100%; box-sizing: border-box; border: 1px solid #D8E0EA; border-radius: 8px; padding: 7px 10px; font-size: 14.5px; font-family: 'Inter', sans-serif; color: #16202E; background: #FFFFFF; }
+        .sg-in:focus { outline: 2px solid #1B7F4B; outline-offset: -1px; }
+        textarea.sg-in { resize: vertical; line-height: 1.4; }
+        .sg-card label { display: flex; flex-direction: column; gap: 4px; }
+        .sg-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .sg-add { border: 2px dashed #9AA7B6; background: transparent; color: #52606D; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 18px; cursor: pointer; min-height: 56px; grid-column: 1 / -1; }
+        .sg-add:hover { border-color: #1B7F4B; color: #1B7F4B; background: #F4FAF6; }
+        .sg-kpi .sg-kpi-input { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 50px; width: 120px; border: 1px solid #D8E0EA; border-radius: 8px; padding: 0 8px; color: var(--c); background: #FFFFFF; }
         @media (max-width: 1180px) { .sg-main { grid-template-columns: 1fr; } .sg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 640px) { .sg-kpis { grid-template-columns: 1fr; } .sg-titulo { font-size: 28px; } }
       `}</style>
@@ -1225,9 +1276,18 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
       <header className="sg-head">
         <div className="sg-head-l">
           <div className="sg-logo"><SgIcono nombre="escudo" size={30} /></div>
-          <div>
-            <div className="sg-titulo">REPORTE DIARIO DE SEGURIDAD</div>
-            <div className="sg-sub">Reunión diaria de resultados · COMINVI</div>
+          <div style={{ minWidth: 0 }}>
+            {editMode ? (
+              <>
+                <input className="sg-in" style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: 28, letterSpacing: "0.04em", width: "min(560px, 100%)" }} value={kpis.titulo ?? "REPORTE DIARIO DE SEGURIDAD"} onChange={(e) => onSaveKpis({ ...kpis, titulo: e.target.value })} />
+                <input className="sg-in" style={{ marginTop: 6, width: "min(560px, 100%)" }} value={kpis.subtitulo ?? "Reunión diaria de resultados · COMINVI"} onChange={(e) => onSaveKpis({ ...kpis, subtitulo: e.target.value })} />
+              </>
+            ) : (
+              <>
+                <div className="sg-titulo">{kpis.titulo || "REPORTE DIARIO DE SEGURIDAD"}</div>
+                <div className="sg-sub">{kpis.subtitulo ?? "Reunión diaria de resultados · COMINVI"}</div>
+              </>
+            )}
           </div>
         </div>
         <div className="sg-fecha">
@@ -1235,7 +1295,7 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
           <div>
             <span>Fecha de actualización</span>
             {editMode ? (
-              <input type="date" className="seg-input" style={{ width: 170, textAlign: "left", fontSize: 16 }} value={fechaRep} onChange={(e) => onSaveKpis({ ...kpis, fechaReporte: e.target.value })} />
+              <input type="date" className="sg-in" style={{ width: 170 }} value={fechaRep} onChange={(e) => onSaveKpis({ ...kpis, fechaReporte: e.target.value })} />
             ) : (
               <b>{sgFechaCompleta(fechaRep)}</b>
             )}
@@ -1255,74 +1315,132 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
             <div className="sg-kpi-et">Días sin accidentes con tiempo perdido</div>
           </div>
         </div>
-        <div className={"sg-kpi sg-t-" + toneNum(nAccidentes, "rojo")}>
-          <div className="sg-kpi-ico"><SgIcono nombre="cruz" size={28} /></div>
-          <div>
-            <div className="sg-kpi-num">{nAccidentes}</div>
-            <div className="sg-kpi-et">Accidentes reportados</div>
-            {nAccidentes === 0 && <div className="sg-kpi-sub">Sin registros</div>}
-          </div>
-        </div>
-        <div className={"sg-kpi sg-t-" + toneNum(nIncidentes, "naranja")}>
-          <div className="sg-kpi-ico"><SgIcono nombre="alerta" size={28} /></div>
-          <div>
-            <div className="sg-kpi-num">{nIncidentes}</div>
-            <div className="sg-kpi-et">Incidentes registrados</div>
-            {nIncidentes === 0 && <div className="sg-kpi-sub">Sin registros</div>}
-          </div>
-        </div>
-        <div className={"sg-kpi sg-t-" + toneNum(condiciones.length, "naranja")}>
-          <div className="sg-kpi-ico"><SgIcono nombre="triangulo" size={28} /></div>
-          <div>
-            <div className="sg-kpi-num">{condiciones.length}</div>
-            <div className="sg-kpi-et">Condiciones inseguras detectadas</div>
-            {nDetenidas > 0 && <div className="sg-kpi-sub" style={{ color: "#C0392B" }}>{nDetenidas} con actividad detenida</div>}
-          </div>
-        </div>
+        {kpiEditable("accidentes", autoAcc, nAccidentes, "Accidentes reportados", "cruz", "rojo", null)}
+        {kpiEditable("incidentes", autoInc, nIncidentes, "Incidentes registrados", "alerta", "naranja", null)}
+        {kpiEditable("condiciones", condiciones.length, nCondiciones, "Condiciones inseguras detectadas", "triangulo", "naranja", nDetenidas > 0 ? <div className="sg-kpi-sub" style={{ color: "#C0392B" }}>{nDetenidas} con actividad detenida</div> : null)}
       </div>
 
       <div className="sg-main">
         <div>
           <div className="sg-sec"><b>Incidentes y condiciones del día</b><em>{listaIncs.length + condiciones.length}</em><i /></div>
           <div className="sg-cards">
-            {listaIncs.length === 0 && (
+            <datalist id="sg-tipos">{SG_TIPOS_SUGERIDOS.map((t) => <option key={t} value={t} />)}</datalist>
+            {!editMode && listaIncs.length === 0 && (
               <div className="sg-ok"><SgIcono nombre="check" size={22} />Sin accidentes ni incidentes registrados</div>
             )}
             {listaIncs.map((inc, i) => {
               const ti = SG_TIPOS_INC[inc.tipo] || SG_TIPOS_INC.DE;
+              const claveInc = SG_ESTADOS[inc.estado] ? inc.estado : ti.clave;
+              if (editMode) {
+                return (
+                  <article className={"sg-card sg-t-" + claveInc} key={"inc" + i}>
+                    <div className="sg-card-top">
+                      <select className="sg-in" style={{ width: 250, fontWeight: 700 }} value={inc.tipo} onChange={(e) => updateIncidente(i, "tipo", e.target.value)}>
+                        {Object.keys(SG_TIPOS_INC).map((k) => <option key={k} value={k}>{k} · {SG_TIPOS_INC[k].label}</option>)}
+                      </select>
+                      <button className="mv-timer-btn" onClick={() => deleteIncidente(i)}>Eliminar</button>
+                    </div>
+                    <label><span className="sg-lab">Folio</span><input className="sg-in" placeholder="Folio, ej. INC-2212" value={inc.folio || ""} onChange={(e) => updateIncidente(i, "folio", e.target.value)} /></label>
+                    <label><span className="sg-lab">Descripción del evento</span><textarea className="sg-in" rows={3} placeholder="Describe qué ocurrió" value={inc.descripcion || ""} onChange={(e) => updateIncidente(i, "descripcion", e.target.value)} /></label>
+                    <div className="sg-edit-grid">
+                      <label><span className="sg-lab">Ubicación (Xo y nivel)</span><input className="sg-in" placeholder="Ej. Xo 4057 · Nivel 1610" value={inc.ubic || ""} onChange={(e) => updateIncidente(i, "ubic", e.target.value)} /></label>
+                      <label><span className="sg-lab">Estado de atención</span>
+                        <select className="sg-in" value={inc.estado || ""} onChange={(e) => updateIncidente(i, "estado", e.target.value)}>
+                          <option value="">Sin indicar</option>
+                          <option value="verde">Controlada</option>
+                          <option value="naranja">Requiere atención</option>
+                          <option value="rojo">Actividad detenida</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label><span className="sg-lab">Acción requerida</span><input className="sg-in" placeholder="Qué se necesita para atenderlo" value={inc.accion || ""} onChange={(e) => updateIncidente(i, "accion", e.target.value)} /></label>
+                    <div className="sg-edit-grid">
+                      <label><span className="sg-lab">Turno</span>
+                        <select className="sg-in" value={inc.turno || ""} onChange={(e) => updateIncidente(i, "turno", e.target.value)}>
+                          <option value="">Turno...</option>
+                          <option value="1er Turno">1er Turno</option>
+                          <option value="2do Turno">2do Turno</option>
+                        </select>
+                      </label>
+                      <label><span className="sg-lab">Fecha</span><input type="date" className="sg-in" value={inc.fecha || ""} onChange={(e) => updateIncidente(i, "fecha", e.target.value)} /></label>
+                    </div>
+                  </article>
+                );
+              }
               return (
-                <article className={"sg-card sg-t-" + ti.clave} key={"inc" + i}>
+                <article className={"sg-card sg-t-" + claveInc} key={"inc" + i}>
                   <div className="sg-card-top">
                     <span className="sg-loc">{inc.folio || "Sin folio"}</span>
-                    <span className="sg-pill"><i />{ti.label}</span>
+                    <span className={"sg-pill sg-t-" + ti.clave}><i />{ti.label}</span>
                   </div>
+                  {inc.ubic && <div className="sg-loc" style={{ fontSize: 20 }}><SgIcono nombre="pin" size={20} />{inc.ubic}</div>}
                   <p className="sg-desc">{inc.descripcion}</p>
+                  {SG_ESTADOS[inc.estado] && (
+                    <div><div className="sg-lab">Estado de atención</div><span className="sg-pill" style={{ marginTop: 4 }}><i />{SG_ESTADOS[inc.estado]}</span></div>
+                  )}
+                  {inc.accion && (
+                    <div className="sg-accion">
+                      <SgIcono nombre="tarea" size={22} />
+                      <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{inc.accion}</b></div>
+                    </div>
+                  )}
                   {(inc.turno || inc.fecha) && <div className="sg-lab">{[inc.turno, formatFechaLarga(inc.fecha) || inc.fecha].filter(Boolean).join(" · ")}</div>}
                 </article>
               );
             })}
-            {condiciones.length === 0 && (
+            {editMode && (
+              <button type="button" className="sg-add" onClick={addIncidente}>+ Agregar incidente / accidente</button>
+            )}
+            {!editMode && condiciones.length === 0 && (
               <div className="sg-ok"><SgIcono nombre="check" size={22} />Sin condiciones inseguras detectadas</div>
             )}
-            {condiciones.map((c) => (
-              <article className={"sg-card sg-t-" + c.estado.clave} key={"cond" + c.i}>
-                <div className="sg-card-top">
-                  {c.ubic ? <span className="sg-loc"><SgIcono nombre="pin" size={22} />{c.ubic}</span> : <span className="sg-lab">Ubicación no indicada</span>}
-                  <span className="sg-pill"><i />{c.estado.label}</span>
-                </div>
-                <div>
-                  <div className="sg-lab">Tipo de condición</div>
-                  <div className="sg-tipo">{c.tipo}</div>
-                </div>
-                <p className="sg-desc">{c.texto}</p>
-                {c.accion && (
-                  <div className="sg-accion">
-                    <SgIcono nombre="tarea" size={22} />
-                    <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{c.accion}</b></div>
+            {condVista.map((c) => (
+              editMode ? (
+                <article className={"sg-card sg-t-" + c.estado.clave} key={"cond" + c.i}>
+                  <div className="sg-card-top">
+                    <span className="sg-lab" style={{ color: "var(--c)" }}>Condición {c.i + 1}</span>
+                    <button className="mv-timer-btn" onClick={() => deleteNota(c.i)}>Eliminar</button>
                   </div>
-                )}
-              </article>
+                  <div className="sg-edit-grid">
+                    <label><span className="sg-lab">Ubicación (Xo y nivel)</span><input className="sg-in" placeholder="Ej. Xo 4057 · Nivel 1610" value={c.ubic} onChange={(e) => updateCond(c.i, "ubic", e.target.value)} /></label>
+                    <label><span className="sg-lab">Estado de atención</span>
+                      <select className="sg-in" value={c.estado.clave} onChange={(e) => updateCond(c.i, "estado", e.target.value)}>
+                        <option value="nd">Sin estado indicado</option>
+                        <option value="verde">Controlada</option>
+                        <option value="naranja">Requiere atención</option>
+                        <option value="rojo">Actividad detenida</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label><span className="sg-lab">Tipo de condición</span><input className="sg-in" list="sg-tipos" placeholder="Ej. Condición en cielo" value={c.tipo === "Condición reportada" ? "" : c.tipo} onChange={(e) => updateCond(c.i, "tipo", e.target.value)} /></label>
+                  <label><span className="sg-lab">Descripción del evento</span><textarea className="sg-in" rows={3} placeholder="Describe la condición" value={c.texto} onChange={(e) => updateCond(c.i, "texto", e.target.value)} /></label>
+                  <label><span className="sg-lab">Acción requerida</span><input className="sg-in" placeholder="Qué se necesita para atenderla" value={c.accion} onChange={(e) => updateCond(c.i, "accion", e.target.value)} /></label>
+                </article>
+              ) : (
+                <article className={"sg-card sg-t-" + c.estado.clave} key={"cond" + c.i}>
+                  <div className="sg-card-top">
+                    {c.ubic ? <span className="sg-loc"><SgIcono nombre="pin" size={22} />{c.ubic}</span> : <span className="sg-lab">Ubicación no indicada</span>}
+                    <span className="sg-pill"><i />{c.estado.label}</span>
+                  </div>
+                  {c.tipo && (
+                    <div>
+                      <div className="sg-lab">Tipo de condición</div>
+                      <div className="sg-tipo">{c.tipo}</div>
+                    </div>
+                  )}
+                  <p className="sg-desc">{c.texto}</p>
+                  {c.accion && (
+                    <div className="sg-accion">
+                      <SgIcono nombre="tarea" size={22} />
+                      <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{c.accion}</b></div>
+                    </div>
+                  )}
+                </article>
+              )
             ))}
+            {editMode && (
+              <button type="button" className="sg-add" onClick={addCond}>+ Agregar condición</button>
+            )}
           </div>
 
           {(editMode || (evidencias && evidencias.length > 0)) && (
@@ -1399,9 +1517,9 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
                 <div className="sg-rit-dia"><SgIcono nombre="voz" size={20} />{titulo}</div>
                 {editMode ? (
                   <>
-                    <input className="seg-input wide" placeholder="Tema de la plática" value={p.tema} onChange={(e) => updateRit(k, "tema", e.target.value)} />
-                    <input className="seg-input wide" placeholder="Departamento responsable" value={p.responsable} onChange={(e) => updateRit(k, "responsable", e.target.value)} />
-                    <input type="date" className="seg-input" style={{ width: 160, textAlign: "left" }} value={p.fecha} onChange={(e) => updateRit(k, "fecha", e.target.value)} />
+                    <textarea className="sg-in" rows={2} placeholder="Tema de la plática" value={p.tema} onChange={(e) => updateRit(k, "tema", e.target.value)} />
+                    <input className="sg-in" placeholder="Departamento responsable" value={p.responsable} onChange={(e) => updateRit(k, "responsable", e.target.value)} />
+                    <input type="date" className="sg-in" style={{ width: 170 }} value={p.fecha} onChange={(e) => updateRit(k, "fecha", e.target.value)} />
                   </>
                 ) : (
                   <>
@@ -1417,53 +1535,6 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
           })}
         </div>
       </div>
-
-      {editMode && (
-        <div className="seg-panel" style={{ marginTop: 20 }}>
-          <div className="seg-panel-head">
-            <div className="seg-panel-title">Editar incidentes y condiciones del día</div>
-          </div>
-          <div className="seg-panel-caption" style={{ marginBottom: 10 }}>
-            Incidentes: Folio (ej. INC-2212) · Tipo (DE = daño a equipo, AP = accidente personal, ACT = accidente con tiempo, ALERTA) · Descripción · Turno · Fecha. Condiciones: un renglón por registro; las tarjetas leen la ubicación (Xo y nivel), el estado y la acción solicitada de lo que escribas.
-          </div>
-          {incidentes.map((inc, i) => (
-            <div className="seg-inc-item" key={i}>
-              <span className="seg-badge" style={{ background: tipoIncidenteColor(inc.tipo), flexShrink: 0 }}>
-                <select value={inc.tipo} onChange={(e) => updateIncidente(i, "tipo", e.target.value)} style={{ background: "transparent", border: "none", color: "#fff", fontWeight: 700 }}>
-                  <option value="DE" style={{ color: "#000" }}>DE</option>
-                  <option value="AP" style={{ color: "#000" }}>AP</option>
-                  <option value="ACT" style={{ color: "#000" }}>ACT</option>
-                  <option value="ALERTA" style={{ color: "#000" }}>ALERTA</option>
-                </select>
-              </span>
-              <div style={{ flex: 1 }}>
-                <input className="seg-input wide" style={{ fontWeight: 700, marginBottom: 4 }} placeholder="Folio, ej. INC-2212" value={inc.folio} onChange={(e) => updateIncidente(i, "folio", e.target.value)} />
-                <input className="seg-input wide" style={{ marginBottom: 4 }} placeholder="Describe qué ocurrió" value={inc.descripcion} onChange={(e) => updateIncidente(i, "descripcion", e.target.value)} />
-                <div style={{ display: "flex", gap: 8 }}>
-                  <select className="seg-input" style={{ width: 130, textAlign: "left" }} value={inc.turno} onChange={(e) => updateIncidente(i, "turno", e.target.value)}>
-                    <option value="">Turno...</option>
-                    <option value="1er Turno">1er Turno</option>
-                    <option value="2do Turno">2do Turno</option>
-                  </select>
-                  <input type="date" className="seg-input" style={{ width: 140, textAlign: "left" }} value={inc.fecha} onChange={(e) => updateIncidente(i, "fecha", e.target.value)} />
-                  <button className="mv-timer-btn" onClick={() => deleteIncidente(i)}>Eliminar</button>
-                </div>
-              </div>
-            </div>
-          ))}
-          <button className="mv-timer-btn" style={{ margin: "8px 0 16px" }} onClick={addIncidente}>Agregar incidente</button>
-          {notas.map((nota, i) => (
-            <div className="seg-notas-item" key={i}>
-              <span className="seg-notas-dot" />
-              <div style={{ display: "flex", gap: 8, flex: 1 }}>
-                <input className="seg-input wide" value={nota} onChange={(e) => updateNota(i, e.target.value)} />
-                <button className="mv-timer-btn" onClick={() => deleteNota(i)}>Eliminar</button>
-              </div>
-            </div>
-          ))}
-          <button className="mv-timer-btn" style={{ marginTop: 10 }} onClick={addNota}>Agregar condición</button>
-        </div>
-      )}
 
       <div style={{ height: 20 }} />
       <div className="seg-panel">
