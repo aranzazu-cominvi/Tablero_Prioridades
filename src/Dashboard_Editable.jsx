@@ -1221,6 +1221,7 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
         .sg-in { width: 100%; box-sizing: border-box; border: 1px solid #D8E0EA; border-radius: 8px; padding: 7px 10px; font-size: 14.5px; font-family: 'Inter', sans-serif; color: #16202E; background: #FFFFFF; }
         .sg-in:focus { outline: 2px solid #1B7F4B; outline-offset: -1px; }
         textarea.sg-in { resize: vertical; line-height: 1.4; }
+        input.sg-in[list]::-webkit-calendar-picker-indicator { display: none !important; opacity: 0; }
         .sg-card label { display: flex; flex-direction: column; gap: 4px; }
         .sg-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .sg-add { border: 2px dashed #9AA7B6; background: transparent; color: #52606D; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 18px; cursor: pointer; min-height: 56px; grid-column: 1 / -1; }
