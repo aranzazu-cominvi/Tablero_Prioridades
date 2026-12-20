@@ -963,6 +963,7 @@ const SG_ICONOS = {
   voz: (<><path d="M4 10v4h3l8 4V6L7 10H4z" /><path d="M18.5 9.5a4 4 0 010 5" /></>),
   persona: (<><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6" /></>),
   check: (<><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.7 2.7L16 9.5" /></>),
+  chevron: (<path d="M6 9l6 6 6-6" />),
 };
 
 function SgIcono({ nombre, size = 22 }) {
@@ -1035,7 +1036,7 @@ function sgFechaCompleta(iso) {
   return sgCap(SG_DIAS_SEM[new Date(y, m - 1, d).getDay()]) + ", " + formatFechaLarga(String(iso).slice(0, 10));
 }
 
-function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificaciones, onSaveVerificaciones, incidentes, onSaveIncidentes, notas, onSaveNotas, evidencias, onSaveEvidencias, editMode }) {
+function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificaciones, onSaveVerificaciones, incidentes, onSaveIncidentes, notas, onSaveNotas, evidencias, onSaveEvidencias, editMode, calendario, banner, mostrarEvidencia = true }) {
   const [fotoAbierta, setFotoAbierta] = useState(null);
   useEffect(() => {
     if (fotoAbierta == null) return undefined;
@@ -1097,8 +1098,6 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
     onSaveEvidencias(evidencias.filter((_, idx) => idx !== i));
   }
 
-  const hoyIso = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
-  const fechaRep = (kpis && kpis.fechaReporte) || hoyIso;
   const listaIncs = Array.isArray(incidentes) ? incidentes : [];
   const listaNotas = Array.isArray(notas) ? notas : [];
   const condTodas = listaNotas.map((n, i) => ({ i, ...sgNormCondicion(n) }));
@@ -1132,134 +1131,10 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
 
   return (
     <div className="sg-root" style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-      <style>{`
-        .seg-panel { background: #FFFFFF; border: 1px solid #E7ECF2; border-radius: 10px; box-shadow: 0 4px 18px rgba(30,41,59,0.06); padding: 22px 24px; }
-        .seg-panel-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
-        .seg-panel-title { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 600; color: #16202E; }
-        .seg-panel-caption { font-size: 14.5px; color: #8492A6; }
-        .seg-kpi-row { display: flex; gap: 22px; flex-wrap: wrap; }
-        .seg-kpi-card {
-          flex: 1; min-width: 220px; background: #FFFFFF; border: 1px solid #E7ECF2; border-radius: 10px;
-          box-shadow: 0 4px 18px rgba(30,41,59,0.06); padding: 20px 24px; display: flex; flex-direction: column; gap: 6px;
-        }
-        .seg-kpi-label { font-size: 15.5px; color: #8492A6; }
-        .seg-kpi-value { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 48px; line-height: 1; }
-        .seg-kpi-input {
-          font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 48px; border: 1px solid #D8E0EA;
-          border-radius: 8px; width: 160px; padding: 2px 8px;
-        }
-        .seg-table { width: 100%; border-collapse: collapse; font-size: 18px; }
-        .seg-table th {
-          background: #16202E; color: #FFFFFF; font-family: 'Barlow Condensed', sans-serif; font-weight: 600;
-          text-align: center; padding: 10px 12px; white-space: nowrap;
-        }
-        .seg-table th:first-child { text-align: left; }
-        .seg-table td { padding: 10px 12px; text-align: center; border-bottom: 1px solid #F0F3F8; color: #334155; }
-        .seg-table td:first-child { text-align: left; font-weight: 600; color: #1A2333; }
-        .seg-badge {
-          display: inline-block; min-width: 56px; text-align: center; padding: 4px 11px; border-radius: 20px;
-          font-weight: 700; font-size: 16px; color: #fff;
-        }
-        .seg-input {
-          width: 72px; border: 1px solid #D8E0EA; border-radius: 6px; padding: 4px 6px; text-align: center;
-          font-size: 16.5px; font-family: 'Inter', sans-serif;
-        }
-        .seg-input.wide { width: 100%; text-align: left; }
-        .seg-scroll { overflow-x: auto; }
-        .seg-inc-item { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-bottom: 1px dashed #E7ECF2; font-size: 16.5px; }
-        .seg-inc-item:last-child { border-bottom: none; }
-        .seg-notas-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 16.5px; }
-        .seg-notas-dot { width: 7px; height: 7px; border-radius: 50%; background: #D2691E; margin-top: 9px; flex-shrink: 0; }
-        .sg-root { background: #EDF1F3; border-radius: 14px; padding: 22px; }
-        .sg-root > .seg-panel { margin-top: 20px; }
-        .sg-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; background: #FFFFFF; border: 1px solid #E1E7EE; border-top: 4px solid #1B7F4B; border-radius: 12px; padding: 16px 24px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
-        .sg-head-l { display: flex; align-items: center; gap: 16px; }
-        .sg-logo { width: 54px; height: 54px; border-radius: 12px; background: #1B7F4B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
-        .sg-titulo { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 38px; letter-spacing: 0.04em; color: #16202E; line-height: 1; }
-        .sg-sub { font-size: 14px; color: #6B7A8C; margin-top: 6px; }
-        .sg-fecha { display: flex; align-items: center; gap: 12px; background: #F3F6F8; border: 1px solid #E1E7EE; border-radius: 10px; padding: 10px 18px; color: #1B7F4B; }
-        .sg-fecha span { display: block; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B7A8C; font-weight: 600; }
-        .sg-fecha b { display: block; font-size: 18px; color: #16202E; margin-top: 1px; }
-        .sg-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
-        .sg-kpi { background: #FFFFFF; border: 1px solid #E1E7EE; border-radius: 12px; padding: 18px 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
-        .sg-kpi-ico { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .sg-kpi-num { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 66px; line-height: 0.9; }
-        .sg-kpi-et { font-size: 14.5px; font-weight: 600; color: #52606D; line-height: 1.25; margin-top: 4px; }
-        .sg-kpi-sub { font-size: 12.5px; font-weight: 600; margin-top: 3px; }
-        .sg-kpi-input { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 54px; width: 130px; border: 1px solid #D8E0EA; border-radius: 8px; padding: 0 8px; color: #1B7F4B; }
-        .sg-t-verde { --c: #1B7F4B; --t: #E6F4EC; }
-        .sg-t-naranja { --c: #D9820B; --t: #FDF0DC; }
-        .sg-t-rojo { --c: #C0392B; --t: #FBE6E3; }
-        .sg-t-nd { --c: #5B6B7D; --t: #EEF1F4; }
-        .sg-kpi .sg-kpi-ico { background: var(--t); color: var(--c); }
-        .sg-kpi .sg-kpi-num, .sg-kpi .sg-kpi-sub { color: var(--c); }
-        .sg-rit-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-        .sg-sec { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 38px 2px 20px; }
-        .sg-sec b { font-family: 'Barlow Condensed', sans-serif; font-size: 23px; letter-spacing: 0.06em; color: #16202E; text-transform: uppercase; font-weight: 700; line-height: 1.05; }
-        .sg-sec em { font-style: normal; background: #16202E; color: #FFFFFF; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
-        .sg-sec i { flex: 1; height: 1px; background: #D5DDE6; }
-        .sg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px; }
-        .sg-card { background: #FFFFFF; border: 1px solid #E1E7EE; border-left: 6px solid var(--c); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
-        .sg-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .sg-loc { display: inline-flex; align-items: center; gap: 7px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; color: #16202E; line-height: 1.1; }
-        .sg-loc svg { color: var(--c); }
-        .sg-pill { display: inline-flex; align-items: center; gap: 7px; background: var(--t); color: var(--c); font-weight: 700; font-size: 13px; border-radius: 999px; padding: 5px 12px; letter-spacing: 0.02em; white-space: nowrap; }
-        .sg-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-        .sg-lab { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: #8492A6; font-weight: 700; }
-        .sg-tipo { font-weight: 700; font-size: 16.5px; color: #16202E; margin-top: 1px; }
-        .sg-desc { margin: 0; font-size: 15px; line-height: 1.45; color: #334155; }
-        .sg-accion { display: flex; gap: 12px; align-items: flex-start; background: var(--t); border-radius: 9px; padding: 10px 12px; color: var(--c); }
-        .sg-accion b { display: block; font-size: 15px; color: #16202E; margin-top: 2px; }
-        .sg-ok { display: flex; gap: 10px; align-items: center; background: #E6F4EC; color: #1B7F4B; border: 1px solid #CBE7D6; border-radius: 10px; padding: 12px 16px; font-weight: 600; font-size: 15px; grid-column: 1 / -1; }
-        .sg-rit { background: #FFFFFF; border: 1px solid #E1E7EE; border-top: 4px solid #1B7F4B; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
-        .sg-rit-dia { display: flex; align-items: center; gap: 8px; color: #1B7F4B; font-weight: 700; font-size: 12.5px; letter-spacing: 0.09em; text-transform: uppercase; }
-        .sg-rit-tema { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 29px; line-height: 1.1; color: #16202E; }
-        .sg-rit-tema.vacio { color: #B0BAC8; }
-        .sg-rit-meta { display: flex; flex-direction: column; gap: 7px; font-size: 14.5px; color: #52606D; border-top: 1px dashed #E1E7EE; padding-top: 10px; margin-top: 2px; }
-        .sg-rit-meta div { display: flex; align-items: center; gap: 9px; }
-        .sg-rit-meta svg { color: #1B7F4B; }
-        .sg-in { width: 100%; box-sizing: border-box; border: 1px solid #D8E0EA; border-radius: 8px; padding: 7px 10px; font-size: 14.5px; font-family: 'Inter', sans-serif; color: #16202E; background: #FFFFFF; }
-        .sg-in:focus { outline: 2px solid #1B7F4B; outline-offset: -1px; }
-        textarea.sg-in { resize: vertical; line-height: 1.4; }
-        input.sg-in[list]::-webkit-calendar-picker-indicator { display: none !important; opacity: 0; }
-        .sg-card label { display: flex; flex-direction: column; gap: 4px; }
-        .sg-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .sg-add { border: 2px dashed #9AA7B6; background: transparent; color: #52606D; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 18px; cursor: pointer; min-height: 56px; grid-column: 1 / -1; }
-        .sg-add:hover { border-color: #1B7F4B; color: #1B7F4B; background: #F4FAF6; }
-        .sg-kpi .sg-kpi-input { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 50px; width: 120px; border: 1px solid #D8E0EA; border-radius: 8px; padding: 0 8px; color: var(--c); background: #FFFFFF; }
-        @media (max-width: 1180px) { .sg-rit-row { grid-template-columns: 1fr; } .sg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 640px) { .sg-kpis { grid-template-columns: 1fr; } .sg-titulo { font-size: 28px; } }
-      `}</style>
+      <SgEstilos />
 
-      <header className="sg-head">
-        <div className="sg-head-l">
-          <div className="sg-logo"><SgIcono nombre="escudo" size={30} /></div>
-          <div style={{ minWidth: 0 }}>
-            {editMode ? (
-              <>
-                <input className="sg-in" style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: 28, letterSpacing: "0.04em", width: "min(560px, 100%)" }} value={kpis.titulo ?? "REPORTE DIARIO DE SEGURIDAD"} onChange={(e) => onSaveKpis({ ...kpis, titulo: e.target.value })} />
-                <input className="sg-in" style={{ marginTop: 6, width: "min(560px, 100%)" }} value={kpis.subtitulo ?? "Reunión diaria de resultados · COMINVI"} onChange={(e) => onSaveKpis({ ...kpis, subtitulo: e.target.value })} />
-              </>
-            ) : (
-              <>
-                <div className="sg-titulo">{kpis.titulo || "REPORTE DIARIO DE SEGURIDAD"}</div>
-                <div className="sg-sub">{kpis.subtitulo ?? "Reunión diaria de resultados · COMINVI"}</div>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="sg-fecha">
-          <SgIcono nombre="calendario" size={26} />
-          <div>
-            <span>Fecha de actualización</span>
-            {editMode ? (
-              <input type="date" className="sg-in" style={{ width: 170 }} value={fechaRep} onChange={(e) => onSaveKpis({ ...kpis, fechaReporte: e.target.value })} />
-            ) : (
-              <b>{sgFechaCompleta(fechaRep)}</b>
-            )}
-          </div>
-        </div>
-      </header>
+      <SgEncabezado editMode={editMode} kpis={kpis} onSaveKpis={onSaveKpis} calendario={calendario} />
+      {banner}
 
       <div className="sg-kpis">
         <div className="sg-kpi sg-t-verde">
@@ -1430,7 +1305,7 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
             )}
           </div>
 
-          {(editMode || (evidencias && evidencias.length > 0)) && (
+          {mostrarEvidencia && (editMode || (evidencias && evidencias.length > 0)) && (
             <div className="seg-panel" style={{ marginTop: 18 }}>
               <style>{`
                 .seg-evidencia-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; width: 100%; }
@@ -1658,6 +1533,318 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
 
     </div>
   );
+}
+
+function SgEstilos() {
+  return (
+      <style>{`
+        .seg-panel { background: #FFFFFF; border: 1px solid #E7ECF2; border-radius: 10px; box-shadow: 0 4px 18px rgba(30,41,59,0.06); padding: 22px 24px; }
+        .seg-panel-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+        .seg-panel-title { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 600; color: #16202E; }
+        .seg-panel-caption { font-size: 14.5px; color: #8492A6; }
+        .seg-kpi-row { display: flex; gap: 22px; flex-wrap: wrap; }
+        .seg-kpi-card {
+          flex: 1; min-width: 220px; background: #FFFFFF; border: 1px solid #E7ECF2; border-radius: 10px;
+          box-shadow: 0 4px 18px rgba(30,41,59,0.06); padding: 20px 24px; display: flex; flex-direction: column; gap: 6px;
+        }
+        .seg-kpi-label { font-size: 15.5px; color: #8492A6; }
+        .seg-kpi-value { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 48px; line-height: 1; }
+        .seg-kpi-input {
+          font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 48px; border: 1px solid #D8E0EA;
+          border-radius: 8px; width: 160px; padding: 2px 8px;
+        }
+        .seg-table { width: 100%; border-collapse: collapse; font-size: 18px; }
+        .seg-table th {
+          background: #16202E; color: #FFFFFF; font-family: 'Barlow Condensed', sans-serif; font-weight: 600;
+          text-align: center; padding: 10px 12px; white-space: nowrap;
+        }
+        .seg-table th:first-child { text-align: left; }
+        .seg-table td { padding: 10px 12px; text-align: center; border-bottom: 1px solid #F0F3F8; color: #334155; }
+        .seg-table td:first-child { text-align: left; font-weight: 600; color: #1A2333; }
+        .seg-badge {
+          display: inline-block; min-width: 56px; text-align: center; padding: 4px 11px; border-radius: 20px;
+          font-weight: 700; font-size: 16px; color: #fff;
+        }
+        .seg-input {
+          width: 72px; border: 1px solid #D8E0EA; border-radius: 6px; padding: 4px 6px; text-align: center;
+          font-size: 16.5px; font-family: 'Inter', sans-serif;
+        }
+        .seg-input.wide { width: 100%; text-align: left; }
+        .seg-scroll { overflow-x: auto; }
+        .seg-inc-item { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-bottom: 1px dashed #E7ECF2; font-size: 16.5px; }
+        .seg-inc-item:last-child { border-bottom: none; }
+        .seg-notas-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 16.5px; }
+        .seg-notas-dot { width: 7px; height: 7px; border-radius: 50%; background: #D2691E; margin-top: 9px; flex-shrink: 0; }
+        .sg-root { background: #EDF1F3; border-radius: 14px; padding: 22px; }
+        .sg-root > .seg-panel { margin-top: 20px; }
+        .sg-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; background: #FFFFFF; border: 1px solid #E1E7EE; border-top: 4px solid #1B7F4B; border-radius: 12px; padding: 16px 24px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
+        .sg-head-l { display: flex; align-items: center; gap: 16px; }
+        .sg-logo { width: 54px; height: 54px; border-radius: 12px; background: #1B7F4B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+        .sg-titulo { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 38px; letter-spacing: 0.04em; color: #16202E; line-height: 1; }
+        .sg-sub { font-size: 14px; color: #6B7A8C; margin-top: 6px; }
+        .sg-fecha { display: flex; align-items: center; gap: 12px; background: #F3F6F8; border: 1px solid #E1E7EE; border-radius: 10px; padding: 10px 18px; color: #1B7F4B; }
+        .sg-fecha span { display: block; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B7A8C; font-weight: 600; }
+        .sg-fecha b { display: block; font-size: 18px; color: #16202E; margin-top: 1px; }
+        .sg-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+        .sg-kpi { background: #FFFFFF; border: 1px solid #E1E7EE; border-radius: 12px; padding: 18px 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
+        .sg-kpi-ico { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .sg-kpi-num { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 66px; line-height: 0.9; }
+        .sg-kpi-et { font-size: 14.5px; font-weight: 600; color: #52606D; line-height: 1.25; margin-top: 4px; }
+        .sg-kpi-sub { font-size: 12.5px; font-weight: 600; margin-top: 3px; }
+        .sg-kpi-input { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 54px; width: 130px; border: 1px solid #D8E0EA; border-radius: 8px; padding: 0 8px; color: #1B7F4B; }
+        .sg-t-verde { --c: #1B7F4B; --t: #E6F4EC; }
+        .sg-t-naranja { --c: #D9820B; --t: #FDF0DC; }
+        .sg-t-rojo { --c: #C0392B; --t: #FBE6E3; }
+        .sg-t-nd { --c: #5B6B7D; --t: #EEF1F4; }
+        .sg-kpi .sg-kpi-ico { background: var(--t); color: var(--c); }
+        .sg-kpi .sg-kpi-num, .sg-kpi .sg-kpi-sub { color: var(--c); }
+        .sg-rit-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .sg-sec { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 38px 2px 20px; }
+        .sg-sec b { font-family: 'Barlow Condensed', sans-serif; font-size: 23px; letter-spacing: 0.06em; color: #16202E; text-transform: uppercase; font-weight: 700; line-height: 1.05; }
+        .sg-sec em { font-style: normal; background: #16202E; color: #FFFFFF; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
+        .sg-sec i { flex: 1; height: 1px; background: #D5DDE6; }
+        .sg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px; }
+        .sg-card { background: #FFFFFF; border: 1px solid #E1E7EE; border-left: 6px solid var(--c); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
+        .sg-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .sg-loc { display: inline-flex; align-items: center; gap: 7px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; color: #16202E; line-height: 1.1; }
+        .sg-loc svg { color: var(--c); }
+        .sg-pill { display: inline-flex; align-items: center; gap: 7px; background: var(--t); color: var(--c); font-weight: 700; font-size: 13px; border-radius: 999px; padding: 5px 12px; letter-spacing: 0.02em; white-space: nowrap; }
+        .sg-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+        .sg-lab { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: #8492A6; font-weight: 700; }
+        .sg-tipo { font-weight: 700; font-size: 16.5px; color: #16202E; margin-top: 1px; }
+        .sg-desc { margin: 0; font-size: 15px; line-height: 1.45; color: #334155; }
+        .sg-accion { display: flex; gap: 12px; align-items: flex-start; background: var(--t); border-radius: 9px; padding: 10px 12px; color: var(--c); }
+        .sg-accion b { display: block; font-size: 15px; color: #16202E; margin-top: 2px; }
+        .sg-ok { display: flex; gap: 10px; align-items: center; background: #E6F4EC; color: #1B7F4B; border: 1px solid #CBE7D6; border-radius: 10px; padding: 12px 16px; font-weight: 600; font-size: 15px; grid-column: 1 / -1; }
+        .sg-rit { background: #FFFFFF; border: 1px solid #E1E7EE; border-top: 4px solid #1B7F4B; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
+        .sg-rit-dia { display: flex; align-items: center; gap: 8px; color: #1B7F4B; font-weight: 700; font-size: 12.5px; letter-spacing: 0.09em; text-transform: uppercase; }
+        .sg-rit-tema { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 29px; line-height: 1.1; color: #16202E; }
+        .sg-rit-tema.vacio { color: #B0BAC8; }
+        .sg-rit-meta { display: flex; flex-direction: column; gap: 7px; font-size: 14.5px; color: #52606D; border-top: 1px dashed #E1E7EE; padding-top: 10px; margin-top: 2px; }
+        .sg-rit-meta div { display: flex; align-items: center; gap: 9px; }
+        .sg-rit-meta svg { color: #1B7F4B; }
+        .sg-in { width: 100%; box-sizing: border-box; border: 1px solid #D8E0EA; border-radius: 8px; padding: 7px 10px; font-size: 14.5px; font-family: 'Inter', sans-serif; color: #16202E; background: #FFFFFF; }
+        .sg-in:focus { outline: 2px solid #1B7F4B; outline-offset: -1px; }
+        textarea.sg-in { resize: vertical; line-height: 1.4; }
+        input.sg-in[list]::-webkit-calendar-picker-indicator { display: none !important; opacity: 0; }
+        .sg-card label { display: flex; flex-direction: column; gap: 4px; }
+        .sg-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .sg-add { border: 2px dashed #9AA7B6; background: transparent; color: #52606D; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 18px; cursor: pointer; min-height: 56px; grid-column: 1 / -1; }
+        .sg-add:hover { border-color: #1B7F4B; color: #1B7F4B; background: #F4FAF6; }
+        .sg-kpi .sg-kpi-input { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 50px; width: 120px; border: 1px solid #D8E0EA; border-radius: 8px; padding: 0 8px; color: var(--c); background: #FFFFFF; }
+        button.sg-fecha { cursor: pointer; font-family: inherit; text-align: left; }
+        button.sg-fecha:hover { background: #E9EFF3; }
+        .sg-fecha b { text-transform: none; }
+        .sg-cal-wrap { position: relative; }
+        .sg-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; width: 340px; max-width: calc(100vw - 40px); background: #FFFFFF; border: 1px solid #E1E7EE; border-radius: 14px; box-shadow: 0 14px 40px rgba(22,32,46,0.18); padding: 16px; }
+        .sg-pop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .sg-pop-mes { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 23px; letter-spacing: 0.04em; color: #16202E; text-transform: capitalize; }
+        .sg-pop-nav { width: 36px; height: 36px; border-radius: 9px; border: 1px solid #E1E7EE; background: #FFFFFF; cursor: pointer; color: #16202E; font-size: 20px; line-height: 1; }
+        .sg-pop-nav:hover { background: #F3F6F8; }
+        .sg-pop-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .sg-pop-dow { text-align: center; font-size: 12px; font-weight: 700; color: #8492A6; padding: 4px 0; }
+        .sg-dia { position: relative; height: 42px; border-radius: 10px; border: 1.5px solid transparent; background: transparent; font-size: 15px; font-weight: 600; color: #52606D; cursor: pointer; font-family: inherit; }
+        .sg-dia:hover:not(:disabled) { background: #F3F6F8; }
+        .sg-dia:disabled { color: #C3CCD7; cursor: default; }
+        .sg-dia.marcado { color: #16202E; }
+        .sg-dia.marcado::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #1B7F4B; }
+        .sg-dia.hoy { border-color: #1B7F4B; }
+        .sg-dia.sel, .sg-dia.sel:hover:not(:disabled) { background: #1B7F4B; color: #FFFFFF; }
+        .sg-dia.sel.marcado::after { background: #FFFFFF; }
+        .sg-pop-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 12.5px; color: #6B7A8C; }
+        .sg-pop-leyenda { display: inline-flex; align-items: center; gap: 7px; }
+        .sg-pop-leyenda i { width: 7px; height: 7px; border-radius: 50%; background: #1B7F4B; display: inline-block; }
+        .sg-pop-pie button { background: none; border: none; color: #1B7F4B; font-weight: 700; cursor: pointer; font-size: 13.5px; }
+        .sg-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #FFFFFF; border: 1px solid #E1E7EE; border-left: 6px solid #16202E; border-radius: 12px; padding: 12px 18px; margin-top: 16px; font-size: 15px; color: #334155; }
+        .sg-banner b { color: #16202E; }
+        .sg-banner button { border: none; background: #16202E; color: #FFFFFF; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+        .sg-vacio { margin-top: 20px; background: #FFFFFF; border: 1.5px dashed #C5CFDA; border-radius: 12px; padding: 44px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #6B7A8C; text-align: center; }
+        .sg-vacio b { color: #16202E; font-size: 18px; }
+        @media (max-width: 1180px) { .sg-rit-row { grid-template-columns: 1fr; } .sg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 640px) { .sg-kpis { grid-template-columns: 1fr; } .sg-titulo { font-size: 28px; } }
+      `}</style>
+  );
+}
+
+// ---- Memoria diaria del módulo de Seguridad: calendario interactivo + registro por día ----
+function sgHoyIso() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function SgEncabezado({ editMode, kpis, onSaveKpis, calendario }) {
+  return (
+    <header className="sg-head">
+      <div className="sg-head-l">
+        <div className="sg-logo"><SgIcono nombre="escudo" size={30} /></div>
+        <div style={{ minWidth: 0 }}>
+          {editMode ? (
+            <input className="sg-in" style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: 28, letterSpacing: "0.04em", width: "min(420px, 100%)" }} value={kpis.titulo ?? "REPORTE DIARIO"} onChange={(e) => onSaveKpis({ ...kpis, titulo: e.target.value })} />
+          ) : (
+            <div className="sg-titulo">{kpis.titulo || "REPORTE DIARIO"}</div>
+          )}
+        </div>
+      </div>
+      {calendario}
+    </header>
+  );
+}
+
+function SgCalendario({ valor, hoyIso, marcados, onElegir }) {
+  const pad = (n) => String(n).padStart(2, "0");
+  const dePartes = (iso) => { const [y, m] = String(iso).split("-").map((n) => parseInt(n, 10)); return { y, m: m - 1 }; };
+  const [abierto, setAbierto] = useState(false);
+  const [mes, setMes] = useState(() => dePartes(valor));
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const fuera = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
+    const tecla = (e) => { if (e.key === "Escape") setAbierto(false); };
+    document.addEventListener("mousedown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("mousedown", fuera); document.removeEventListener("keydown", tecla); };
+  }, [abierto]);
+  function alternar() {
+    if (!abierto) setMes(dePartes(valor));
+    setAbierto(!abierto);
+  }
+  function mover(delta) {
+    const f = new Date(mes.y, mes.m + delta, 1);
+    setMes({ y: f.getFullYear(), m: f.getMonth() });
+  }
+  function elegir(iso) { setAbierto(false); onElegir(iso); }
+  const primero = (new Date(mes.y, mes.m, 1).getDay() + 6) % 7; // la semana empieza en lunes
+  const nDias = new Date(mes.y, mes.m + 1, 0).getDate();
+  const celdas = [];
+  for (let i = 0; i < primero; i++) celdas.push(null);
+  for (let d = 1; d <= nDias; d++) celdas.push(d);
+  return (
+    <div className="sg-cal-wrap" ref={ref}>
+      <button type="button" className="sg-fecha" onClick={alternar} aria-expanded={abierto} aria-haspopup="dialog" title="Abrir el calendario de registros por día">
+        <SgIcono nombre="calendario" size={26} />
+        <b>{sgFechaCompleta(valor)}</b>
+        <SgIcono nombre="chevron" size={18} />
+      </button>
+      {abierto && (
+        <div className="sg-pop" role="dialog" aria-label="Calendario de registros por día">
+          <div className="sg-pop-head">
+            <button type="button" className="sg-pop-nav" onClick={() => mover(-1)} aria-label="Mes anterior">‹</button>
+            <div className="sg-pop-mes">{MESES_LARGO[mes.m]} {mes.y}</div>
+            <button type="button" className="sg-pop-nav" onClick={() => mover(1)} aria-label="Mes siguiente">›</button>
+          </div>
+          <div className="sg-pop-grid">
+            {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => <div className="sg-pop-dow" key={"dow" + i}>{d}</div>)}
+            {celdas.map((d, i) => {
+              if (d == null) return <div key={"v" + i} />;
+              const iso = mes.y + "-" + pad(mes.m + 1) + "-" + pad(d);
+              const clases = ["sg-dia"];
+              if (marcados && marcados[iso]) clases.push("marcado");
+              if (iso === hoyIso) clases.push("hoy");
+              if (iso === valor) clases.push("sel");
+              return <button type="button" key={iso} className={clases.join(" ")} disabled={iso > hoyIso} onClick={() => elegir(iso)}>{d}</button>;
+            })}
+          </div>
+          <div className="sg-pop-pie">
+            <span className="sg-pop-leyenda"><i />Día con registro</span>
+            <button type="button" onClick={() => elegir(hoyIso)}>Ir a hoy</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Un día anterior: carga su registro guardado y lo muestra con el mismo diseño (editable en modo edición).
+function SgDia({ dia, props, calendario, onVolver }) {
+  const { editMode } = props;
+  const [snap, saveSnap, , estado] = useSharedData("cominvi-seg-dia-" + dia, null);
+  const banner = (
+    <div className="sg-banner">
+      <span>{editMode ? "Editando el registro guardado del " : "Registro guardado del "}<b>{sgFechaCompleta(dia)}</b></span>
+      <button type="button" onClick={onVolver}>Volver al día en curso</button>
+    </div>
+  );
+  if (!snap || typeof snap !== "object") {
+    return (
+      <div className="sg-root">
+        <SgEstilos />
+        <SgEncabezado editMode={false} kpis={props.kpis || {}} onSaveKpis={() => {}} calendario={calendario} />
+        {banner}
+        <div className="sg-vacio">
+          {estado === "cargando" ? <span>Cargando registro…</span> : (
+            <>
+              <SgIcono nombre="calendario" size={34} />
+              <b>Sin registro guardado para este día</b>
+              <span>Los registros se guardan solos cada día en que se edita el tablero.</span>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+  const upd = (campo) => (v) => saveSnap({ ...snap, [campo]: v });
+  return (
+    <SgVista
+      {...props}
+      calendario={calendario}
+      banner={banner}
+      mostrarEvidencia={false}
+      kpis={snap.kpis || {}}
+      incidentes={snap.incidentes || []}
+      notas={snap.notas || []}
+      rit={snap.rit || DEFAULT_RIT}
+      ccrm={snap.ccrm || DEFAULT_CCRM}
+      onSaveKpis={upd("kpis")}
+      onSaveIncidentes={upd("incidentes")}
+      onSaveNotas={upd("notas")}
+      onSaveRit={upd("rit")}
+      onSaveCcrm={upd("ccrm")}
+      onSaveVerificaciones={() => {}}
+    />
+  );
+}
+
+function SeguridadPanel(props) {
+  const { editMode, kpis, incidentes, notas, rit, ccrm } = props;
+  const hoyIso = sgHoyIso();
+  const [dia, setDia] = useState(null); // null = día en curso
+  const [indice, saveIndice] = useSharedData("cominvi-seg-hist-indice-v1", {});
+  const indiceRef = useRef(indice);
+  indiceRef.current = indice;
+  const saveIndiceRef = useRef(saveIndice);
+  saveIndiceRef.current = saveIndice;
+  const datosRef = useRef(null);
+  datosRef.current = { kpis, incidentes, notas, rit, ccrm };
+  const firma = JSON.stringify([kpis, incidentes, notas, rit, ccrm]);
+  const ultima = useRef(null);
+  const timer = useRef(null);
+
+  // Memoria automática: cada vez que se edita el día en curso se guarda su registro (con 1.2 s de pausa).
+  useEffect(() => {
+    if (!editMode) { ultima.current = null; return; }
+    if (ultima.current === null) { ultima.current = firma; return; } // al entrar a edición no guarda nada hasta que cambie algo
+    if (ultima.current === firma) return;
+    ultima.current = firma;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const hoy = sgHoyIso();
+      try {
+        const db = await window.claude.use("db");
+        if (!db) return;
+        await db.doc("dashboard/cominvi-seg-dia-" + hoy).set({ value: JSON.stringify({ fecha: hoy, guardado: new Date().toISOString(), ...datosRef.current }) });
+        const ind = indiceRef.current || {};
+        if (!ind[hoy]) saveIndiceRef.current({ ...ind, [hoy]: 1 });
+      } catch (e) {
+        console.error("No se pudo guardar el registro del día", e);
+      }
+    }, 1200);
+  }, [firma, editMode]);
+
+  const calendario = (
+    <SgCalendario valor={dia || hoyIso} hoyIso={hoyIso} marcados={indice || {}} onElegir={(iso) => setDia(iso === hoyIso ? null : iso)} />
+  );
+  if (dia === null) return <SgVista {...props} calendario={calendario} />;
+  return <SgDia key={dia} dia={dia} props={props} calendario={calendario} onVolver={() => setDia(null)} />;
 }
 
 const DEFAULT_EQUIPOS_BL = [
