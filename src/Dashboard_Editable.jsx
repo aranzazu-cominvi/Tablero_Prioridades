@@ -1193,12 +1193,12 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
         .sg-t-nd { --c: #5B6B7D; --t: #EEF1F4; }
         .sg-kpi .sg-kpi-ico { background: var(--t); color: var(--c); }
         .sg-kpi .sg-kpi-num, .sg-kpi .sg-kpi-sub { color: var(--c); }
-        .sg-main { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 20px; align-items: start; }
+        .sg-rit-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
         .sg-sec { display: flex; align-items: center; gap: 12px; margin: 22px 2px 12px; }
         .sg-sec b { font-family: 'Barlow Condensed', sans-serif; font-size: 23px; letter-spacing: 0.06em; color: #16202E; text-transform: uppercase; font-weight: 700; line-height: 1.05; }
         .sg-sec em { font-style: normal; background: #16202E; color: #FFFFFF; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
         .sg-sec i { flex: 1; height: 1px; background: #D5DDE6; }
-        .sg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+        .sg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 14px; }
         .sg-card { background: #FFFFFF; border: 1px solid #E1E7EE; border-left: 6px solid var(--c); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
         .sg-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .sg-loc { display: inline-flex; align-items: center; gap: 7px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; color: #16202E; line-height: 1.1; }
@@ -1211,7 +1211,7 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
         .sg-accion { display: flex; gap: 12px; align-items: flex-start; background: var(--t); border-radius: 9px; padding: 10px 12px; color: var(--c); }
         .sg-accion b { display: block; font-size: 15px; color: #16202E; margin-top: 2px; }
         .sg-ok { display: flex; gap: 10px; align-items: center; background: #E6F4EC; color: #1B7F4B; border: 1px solid #CBE7D6; border-radius: 10px; padding: 12px 16px; font-weight: 600; font-size: 15px; grid-column: 1 / -1; }
-        .sg-rit { background: #FFFFFF; border: 1px solid #E1E7EE; border-top: 4px solid #1B7F4B; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
+        .sg-rit { background: #FFFFFF; border: 1px solid #E1E7EE; border-top: 4px solid #1B7F4B; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
         .sg-rit-dia { display: flex; align-items: center; gap: 8px; color: #1B7F4B; font-weight: 700; font-size: 12.5px; letter-spacing: 0.09em; text-transform: uppercase; }
         .sg-rit-tema { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 29px; line-height: 1.1; color: #16202E; }
         .sg-rit-tema.vacio { color: #B0BAC8; }
@@ -1227,7 +1227,7 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
         .sg-add { border: 2px dashed #9AA7B6; background: transparent; color: #52606D; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 18px; cursor: pointer; min-height: 56px; grid-column: 1 / -1; }
         .sg-add:hover { border-color: #1B7F4B; color: #1B7F4B; background: #F4FAF6; }
         .sg-kpi .sg-kpi-input { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 50px; width: 120px; border: 1px solid #D8E0EA; border-radius: 8px; padding: 0 8px; color: var(--c); background: #FFFFFF; }
-        @media (max-width: 1180px) { .sg-main { grid-template-columns: 1fr; } .sg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 1180px) { .sg-rit-row { grid-template-columns: 1fr; } .sg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 640px) { .sg-kpis { grid-template-columns: 1fr; } .sg-titulo { font-size: 28px; } }
       `}</style>
 
@@ -1276,6 +1276,35 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
         {kpiEditable("accidentes", autoAcc, nAccidentes, "Accidentes reportados", "cruz", "rojo", null)}
         {kpiEditable("incidentes", autoInc, nIncidentes, "Incidentes registrados", "alerta", "naranja", null)}
         {kpiEditable("condiciones", condiciones.length, nCondiciones, "Condiciones inseguras detectadas", "triangulo", "naranja", nDetenidas > 0 ? <div className="sg-kpi-sub" style={{ color: "#C0392B" }}>{nDetenidas} con actividad detenida</div> : null)}
+      </div>
+
+      <div>
+        <div className="sg-sec"><b>RIT · Pláticas de seguridad</b><i /></div>
+        <div className="sg-rit-row">
+          {[["ultima", "Plática de hoy"], ["siguiente", "Plática de mañana"]].map(([k, titulo]) => {
+            const p = (rit && rit[k]) || { tema: "", responsable: "", fecha: "" };
+            return (
+              <div className="sg-rit" key={k}>
+                <div className="sg-rit-dia"><SgIcono nombre="voz" size={20} />{titulo}</div>
+                {editMode ? (
+                  <>
+                    <textarea className="sg-in" rows={2} placeholder="Tema de la plática" value={p.tema} onChange={(e) => updateRit(k, "tema", e.target.value)} />
+                    <input className="sg-in" placeholder="Departamento responsable" value={p.responsable} onChange={(e) => updateRit(k, "responsable", e.target.value)} />
+                    <input type="date" className="sg-in" style={{ width: 170 }} value={p.fecha} onChange={(e) => updateRit(k, "fecha", e.target.value)} />
+                  </>
+                ) : (
+                  <>
+                    <div className={"sg-rit-tema" + (p.tema ? "" : " vacio")}>{p.tema || "Sin capturar"}</div>
+                    <div className="sg-rit-meta">
+                      <div><SgIcono nombre="persona" size={18} />Departamento responsable: <b style={{ color: "#16202E" }}>{p.responsable || "—"}</b></div>
+                      {p.fecha && <div><SgIcono nombre="calendario" size={18} />{sgFechaCompleta(p.fecha)}</div>}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="sg-main">
@@ -1464,33 +1493,6 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
               />
             </div>
           )}
-        </div>
-
-        <div>
-          <div className="sg-sec"><b>RIT · Pláticas de seguridad</b><i /></div>
-          {[["ultima", "Plática de hoy"], ["siguiente", "Plática de mañana"]].map(([k, titulo]) => {
-            const p = (rit && rit[k]) || { tema: "", responsable: "", fecha: "" };
-            return (
-              <div className="sg-rit" key={k}>
-                <div className="sg-rit-dia"><SgIcono nombre="voz" size={20} />{titulo}</div>
-                {editMode ? (
-                  <>
-                    <textarea className="sg-in" rows={2} placeholder="Tema de la plática" value={p.tema} onChange={(e) => updateRit(k, "tema", e.target.value)} />
-                    <input className="sg-in" placeholder="Departamento responsable" value={p.responsable} onChange={(e) => updateRit(k, "responsable", e.target.value)} />
-                    <input type="date" className="sg-in" style={{ width: 170 }} value={p.fecha} onChange={(e) => updateRit(k, "fecha", e.target.value)} />
-                  </>
-                ) : (
-                  <>
-                    <div className={"sg-rit-tema" + (p.tema ? "" : " vacio")}>{p.tema || "Sin capturar"}</div>
-                    <div className="sg-rit-meta">
-                      <div><SgIcono nombre="persona" size={18} />Departamento responsable: <b style={{ color: "#16202E" }}>{p.responsable || "—"}</b></div>
-                      {p.fecha && <div><SgIcono nombre="calendario" size={18} />{sgFechaCompleta(p.fecha)}</div>}
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })}
         </div>
       </div>
 
