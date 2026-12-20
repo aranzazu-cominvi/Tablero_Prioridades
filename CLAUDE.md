@@ -40,6 +40,9 @@ Escenario de 1920×1080 escalado, escenas que rotan solas: `semana` → `mes` �
 ## Pruebas locales
 El entorno de pruebas no carga fuentes ni CDN. Para ver el tablero se compila solo la sección del tablero con esbuild (con stubs de `useSharedData` y `prioEstadoKey`) y se captura con Playwright. La fuente de respaldo es más ancha que Barlow Condensed (la real), así que un texto que se amontona en la prueba suele estar bien en producción.
 
+## Módulo de Seguridad (`SeguridadPanel`)
+Rediseño ejecutivo (clases `sg-*`): encabezado "REPORTE DIARIO DE SEGURIDAD" con fecha editable (`cominvi-seg-kpis-v1.fechaReporte`, si no existe usa hoy), 4 KPI (días sin accidentes = dato; accidentes = incidentes tipo ACT/AP; incidentes = el resto; condiciones = registros de `cominvi-notas-seguridad-v1`), tarjetas de incidentes y condiciones, RIT hoy/mañana. Los registros de condiciones siguen siendo texto libre: `sgParseCondicion` saca ubicación (Xo y nivel), tipo, estado (verde/naranja/rojo) y acción SOLO de lo que dice el texto; si no lo dice, no se muestra ni se inventa. CCRM y evidencia fotográfica se conservan debajo.
+
 ## Pendientes
 - Cargador para la proyección de disparos (`cominvi-disparos-prog-v1`): definir cómo llegará la proyección de la semana siguiente (Excel, imagen o tabla).
 - Significado de las celdas rosas en la tabla de disparos programados (hoy cuentan como disparos normales).

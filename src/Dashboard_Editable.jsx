@@ -951,6 +951,78 @@ function tipoIncidenteColor(tipo) {
   return "#2E6FC4";                        // DE: daño a equipo
 }
 
+// ---- Rediseño ejecutivo del módulo de seguridad (iconos lineales y lectura de registros) ----
+const SG_ICONOS = {
+  escudo: (<><path d="M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></>),
+  cruz: (<><rect x="4" y="4" width="16" height="16" rx="3.5" /><path d="M12 8v8M8 12h8" /></>),
+  alerta: (<><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></>),
+  triangulo: (<><path d="M12 3.5l9.5 16.5h-19L12 3.5z" /><path d="M12 10v4.5M12 17.5v.01" /></>),
+  pin: (<><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>),
+  calendario: (<><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>),
+  tarea: (<><rect x="5" y="4.5" width="14" height="16.5" rx="2.5" /><path d="M9 4.5h6V7H9z" /><path d="M9 14l2 2 4-4" /></>),
+  voz: (<><path d="M4 10v4h3l8 4V6L7 10H4z" /><path d="M18.5 9.5a4 4 0 010 5" /></>),
+  persona: (<><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6" /></>),
+  check: (<><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.7 2.7L16 9.5" /></>),
+};
+
+function SgIcono({ nombre, size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+      {SG_ICONOS[nombre]}
+    </svg>
+  );
+}
+
+function sgCap(s) {
+  const t = String(s || "").trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+}
+
+// Lee el texto de un registro del día y separa ubicación, tipo, estado y acción SOLO con lo que el texto dice.
+// Si el texto no lo indica, el dato no se muestra (no se inventan estados ni prioridades).
+function sgParseCondicion(texto) {
+  const t = String(texto || "").replace(/\s+/g, " ").trim();
+  let ubic = "";
+  const mXo = t.match(/\bXo[\s_]*(\d{3,4})(?:[_-](\d{3,4}))?/i);
+  const mNiv = t.match(/\b(?:N|Nivel|Niv\.?)\s*(\d{3,4})\b/i);
+  if (mXo) {
+    ubic = "Xo " + mXo[1];
+    const niv = mNiv ? mNiv[1] : (mXo[2] || "");
+    if (niv) ubic += " · Nivel " + niv;
+  } else {
+    const mOtro = t.match(/\b(rampa|crucero|rebaje|cruce|nivel|galer[ií]a)\s+(\d{3,4}(?:-\d{3,4})?)/i);
+    if (mOtro) ubic = sgCap(mOtro[1].toLowerCase()) + " " + mOtro[2];
+  }
+  let tipo = "Condición reportada";
+  if (/cielo|desprendimiento/i.test(t)) tipo = "Condición en cielo";
+  else if (/enchar/i.test(t)) tipo = "Encharcamiento";
+  else if (/ca[ií]do/i.test(t)) tipo = "Caído de roca";
+  else if (/ox[ií]geno|temperatura|concentraciones|ventila|gases/i.test(t)) tipo = "Atmósfera y ventilación";
+  const sinNeg = t.replace(/\bno se (libera|normaliza)\b/gi, "");
+  let estado = { clave: "nd", label: "Sin estado indicado" };
+  if (/\b(se libera|controlad[ao]|se normaliz\w*|resuelt[ao]|atendid[ao]|se reanud\w*)\b/i.test(sinNeg)) estado = { clave: "verde", label: "Controlada" };
+  else if (/\b(se detiene|detenid[ao]|se suspend\w*|suspendid[ao])\b/i.test(t)) estado = { clave: "rojo", label: "Actividad detenida" };
+  else if (/\b(se solicita|se requiere|falta|pendiente|se detecta)\b/i.test(t)) estado = { clave: "naranja", label: "Requiere atención" };
+  const mAcc = t.match(/(?:se solicita|se requiere|falta)\s+([^.]+)/i);
+  const accion = mAcc ? sgCap(mAcc[1].replace(/[.;,\s]+$/, "")) : "";
+  return { ubic, tipo, estado, accion };
+}
+
+const SG_TIPOS_INC = {
+  ACT: { label: "Accidente con tiempo perdido", clave: "rojo" },
+  AP: { label: "Accidente personal", clave: "rojo" },
+  ALERTA: { label: "Alerta", clave: "naranja" },
+  DE: { label: "Daño a equipo", clave: "nd" },
+};
+
+const SG_DIAS_SEM = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+function sgFechaCompleta(iso) {
+  if (!iso) return "";
+  const [y, m, d] = String(iso).slice(0, 10).split("-").map((n) => parseInt(n, 10));
+  if (!y || !m || !d) return iso;
+  return sgCap(SG_DIAS_SEM[new Date(y, m - 1, d).getDay()]) + ", " + formatFechaLarga(String(iso).slice(0, 10));
+}
+
 function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificaciones, onSaveVerificaciones, incidentes, onSaveIncidentes, notas, onSaveNotas, evidencias, onSaveEvidencias, editMode }) {
   const [fotoAbierta, setFotoAbierta] = useState(null);
   useEffect(() => {
@@ -1005,8 +1077,18 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
     onSaveEvidencias(evidencias.filter((_, idx) => idx !== i));
   }
 
+  const hoyIso = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+  const fechaRep = (kpis && kpis.fechaReporte) || hoyIso;
+  const listaIncs = Array.isArray(incidentes) ? incidentes : [];
+  const listaNotas = Array.isArray(notas) ? notas : [];
+  const condiciones = listaNotas.map((t, i) => ({ i, texto: String(t || "").trim(), ...sgParseCondicion(t) })).filter((c) => c.texto);
+  const nAccidentes = listaIncs.filter((x) => x.tipo === "ACT" || x.tipo === "AP").length;
+  const nIncidentes = listaIncs.length - nAccidentes;
+  const nDetenidas = condiciones.filter((c) => c.estado.clave === "rojo").length;
+  const toneNum = (n, tono) => (n > 0 ? tono : "verde");
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+    <div className="sg-root" style={{ display: "flex", flexDirection: "column", gap: 0 }}>
       <style>{`
         .seg-panel { background: #FFFFFF; border: 1px solid #E7ECF2; border-radius: 10px; box-shadow: 0 4px 18px rgba(30,41,59,0.06); padding: 22px 24px; }
         .seg-panel-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
@@ -1045,164 +1127,246 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
         .seg-inc-item:last-child { border-bottom: none; }
         .seg-notas-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 16.5px; }
         .seg-notas-dot { width: 7px; height: 7px; border-radius: 50%; background: #D2691E; margin-top: 9px; flex-shrink: 0; }
+        .sg-root { background: #EDF1F3; border-radius: 14px; padding: 22px; }
+        .sg-root > .seg-panel { margin-top: 20px; }
+        .sg-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; background: #FFFFFF; border: 1px solid #E1E7EE; border-top: 4px solid #1B7F4B; border-radius: 12px; padding: 16px 24px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
+        .sg-head-l { display: flex; align-items: center; gap: 16px; }
+        .sg-logo { width: 54px; height: 54px; border-radius: 12px; background: #1B7F4B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+        .sg-titulo { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 38px; letter-spacing: 0.04em; color: #16202E; line-height: 1; }
+        .sg-sub { font-size: 14px; color: #6B7A8C; margin-top: 6px; }
+        .sg-fecha { display: flex; align-items: center; gap: 12px; background: #F3F6F8; border: 1px solid #E1E7EE; border-radius: 10px; padding: 10px 18px; color: #1B7F4B; }
+        .sg-fecha span { display: block; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #6B7A8C; font-weight: 600; }
+        .sg-fecha b { display: block; font-size: 18px; color: #16202E; margin-top: 1px; }
+        .sg-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+        .sg-kpi { background: #FFFFFF; border: 1px solid #E1E7EE; border-radius: 12px; padding: 18px 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
+        .sg-kpi-ico { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .sg-kpi-num { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 66px; line-height: 0.9; }
+        .sg-kpi-et { font-size: 14.5px; font-weight: 600; color: #52606D; line-height: 1.25; margin-top: 4px; }
+        .sg-kpi-sub { font-size: 12.5px; font-weight: 600; margin-top: 3px; }
+        .sg-kpi-input { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 54px; width: 130px; border: 1px solid #D8E0EA; border-radius: 8px; padding: 0 8px; color: #1B7F4B; }
+        .sg-t-verde { --c: #1B7F4B; --t: #E6F4EC; }
+        .sg-t-naranja { --c: #D9820B; --t: #FDF0DC; }
+        .sg-t-rojo { --c: #C0392B; --t: #FBE6E3; }
+        .sg-t-nd { --c: #5B6B7D; --t: #EEF1F4; }
+        .sg-kpi .sg-kpi-ico { background: var(--t); color: var(--c); }
+        .sg-kpi .sg-kpi-num, .sg-kpi .sg-kpi-sub { color: var(--c); }
+        .sg-main { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 20px; align-items: start; }
+        .sg-sec { display: flex; align-items: center; gap: 12px; margin: 22px 2px 12px; }
+        .sg-sec b { font-family: 'Barlow Condensed', sans-serif; font-size: 23px; letter-spacing: 0.06em; color: #16202E; text-transform: uppercase; font-weight: 700; line-height: 1.05; }
+        .sg-sec em { font-style: normal; background: #16202E; color: #FFFFFF; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
+        .sg-sec i { flex: 1; height: 1px; background: #D5DDE6; }
+        .sg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+        .sg-card { background: #FFFFFF; border: 1px solid #E1E7EE; border-left: 6px solid var(--c); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
+        .sg-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .sg-loc { display: inline-flex; align-items: center; gap: 7px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; color: #16202E; line-height: 1.1; }
+        .sg-loc svg { color: var(--c); }
+        .sg-pill { display: inline-flex; align-items: center; gap: 7px; background: var(--t); color: var(--c); font-weight: 700; font-size: 13px; border-radius: 999px; padding: 5px 12px; letter-spacing: 0.02em; white-space: nowrap; }
+        .sg-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+        .sg-lab { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: #8492A6; font-weight: 700; }
+        .sg-tipo { font-weight: 700; font-size: 16.5px; color: #16202E; margin-top: 1px; }
+        .sg-desc { margin: 0; font-size: 15px; line-height: 1.45; color: #334155; }
+        .sg-accion { display: flex; gap: 12px; align-items: flex-start; background: var(--t); border-radius: 9px; padding: 10px 12px; color: var(--c); }
+        .sg-accion b { display: block; font-size: 15px; color: #16202E; margin-top: 2px; }
+        .sg-ok { display: flex; gap: 10px; align-items: center; background: #E6F4EC; color: #1B7F4B; border: 1px solid #CBE7D6; border-radius: 10px; padding: 12px 16px; font-weight: 600; font-size: 15px; grid-column: 1 / -1; }
+        .sg-rit { background: #FFFFFF; border: 1px solid #E1E7EE; border-top: 4px solid #1B7F4B; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
+        .sg-rit-dia { display: flex; align-items: center; gap: 8px; color: #1B7F4B; font-weight: 700; font-size: 12.5px; letter-spacing: 0.09em; text-transform: uppercase; }
+        .sg-rit-tema { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 29px; line-height: 1.1; color: #16202E; }
+        .sg-rit-tema.vacio { color: #B0BAC8; }
+        .sg-rit-meta { display: flex; flex-direction: column; gap: 7px; font-size: 14.5px; color: #52606D; border-top: 1px dashed #E1E7EE; padding-top: 10px; margin-top: 2px; }
+        .sg-rit-meta div { display: flex; align-items: center; gap: 9px; }
+        .sg-rit-meta svg { color: #1B7F4B; }
+        @media (max-width: 1180px) { .sg-main { grid-template-columns: 1fr; } .sg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 640px) { .sg-kpis { grid-template-columns: 1fr; } .sg-titulo { font-size: 28px; } }
       `}</style>
 
-      <div className="seg-kpi-row" style={{ alignItems: "flex-start" }}>
-        <div className="seg-kpi-card" style={{ flex: "0 0 280px", minWidth: 240, alignSelf: "flex-start", alignItems: "center", textAlign: "center" }}>
-          {editMode ? (
-            <input
-              className="seg-kpi-input"
-              type="number"
-              value={kpis.diasSinAccidentes}
-              onChange={(e) => onSaveKpis({ ...kpis, diasSinAccidentes: Number(e.target.value) })}
-              style={{ color: "#1F9254", fontSize: 58, width: 190, textAlign: "center" }}
-            />
-          ) : (
-            <div className="seg-kpi-value" style={{ color: "#1F9254", fontSize: 58 }}>{kpis.diasSinAccidentes}</div>
-          )}
-          <div className="seg-kpi-label">Días sin accidentes con tiempo perdido</div>
-        </div>
-        <div style={{ flex: 1, minWidth: 320, display: "flex", flexDirection: "column", gap: 22 }}>
-      <div className="seg-panel">
-        <div className="seg-panel-head">
-          <div className="seg-panel-title">Incidentes / Accidentes del día</div>
-        </div>
-        {editMode && (
-          <div className="seg-panel-caption" style={{ marginBottom: 10 }}>
-            Folio (ej. INC-2212) · Tipo (DE = daño a equipo, AP = accidente personal, ACT = accidente con tiempo, ALERTA) · Descripción de lo ocurrido · Turno · Fecha
+      <header className="sg-head">
+        <div className="sg-head-l">
+          <div className="sg-logo"><SgIcono nombre="escudo" size={30} /></div>
+          <div>
+            <div className="sg-titulo">REPORTE DIARIO DE SEGURIDAD</div>
+            <div className="sg-sub">Reunión diaria de resultados · COMINVI</div>
           </div>
-        )}
-        {incidentes.map((inc, i) => (
-          <div className="seg-inc-item" key={i}>
-            <span className="seg-badge" style={{ background: tipoIncidenteColor(inc.tipo), flexShrink: 0 }}>
-              {editMode ? (
-                <select value={inc.tipo} onChange={(e) => updateIncidente(i, "tipo", e.target.value)} style={{ background: "transparent", border: "none", color: "#fff", fontWeight: 700 }}>
-                  <option value="DE" style={{ color: "#000" }}>DE</option>
-                  <option value="AP" style={{ color: "#000" }}>AP</option>
-                  <option value="ACT" style={{ color: "#000" }}>ACT</option>
-                  <option value="ALERTA" style={{ color: "#000" }}>ALERTA</option>
-                </select>
-              ) : (
-                inc.tipo
-              )}
-            </span>
-            <div style={{ flex: 1 }}>
-              {editMode ? (
-                <>
-                  <input className="seg-input wide" style={{ fontWeight: 700, marginBottom: 4 }} placeholder="Folio, ej. INC-2212" value={inc.folio} onChange={(e) => updateIncidente(i, "folio", e.target.value)} />
-                  <input className="seg-input wide" style={{ marginBottom: 4 }} placeholder="Describe qué ocurrió" value={inc.descripcion} onChange={(e) => updateIncidente(i, "descripcion", e.target.value)} />
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <select className="seg-input" style={{ width: 130, textAlign: "left" }} value={inc.turno} onChange={(e) => updateIncidente(i, "turno", e.target.value)}>
-                      <option value="">Turno...</option>
-                      <option value="1er Turno">1er Turno</option>
-                      <option value="2do Turno">2do Turno</option>
-                    </select>
-                    <input type="date" className="seg-input" style={{ width: 140, textAlign: "left" }} value={inc.fecha} onChange={(e) => updateIncidente(i, "fecha", e.target.value)} />
-                    <button className="mv-timer-btn" onClick={() => deleteIncidente(i)}>Eliminar</button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div style={{ fontWeight: 700, color: "#16202E" }}>{inc.folio}</div>
-                  <div>{inc.descripcion}</div>
-                  <div style={{ fontSize: 12.5, color: "#8492A6" }}>{inc.turno} · {formatFechaLarga(inc.fecha) || inc.fecha}</div>
-                </>
-              )}
-            </div>
+        </div>
+        <div className="sg-fecha">
+          <SgIcono nombre="calendario" size={26} />
+          <div>
+            <span>Fecha de actualización</span>
+            {editMode ? (
+              <input type="date" className="seg-input" style={{ width: 170, textAlign: "left", fontSize: 16 }} value={fechaRep} onChange={(e) => onSaveKpis({ ...kpis, fechaReporte: e.target.value })} />
+            ) : (
+              <b>{sgFechaCompleta(fechaRep)}</b>
+            )}
           </div>
-        ))}
-        {editMode && (
-          <button className="mv-timer-btn" style={{ marginTop: 12 }} onClick={addIncidente}>Agregar incidente</button>
-        )}
+        </div>
+      </header>
+
+      <div className="sg-kpis">
+        <div className="sg-kpi sg-t-verde">
+          <div className="sg-kpi-ico"><SgIcono nombre="escudo" size={28} /></div>
+          <div>
+            {editMode ? (
+              <input className="sg-kpi-input" type="number" value={kpis.diasSinAccidentes} onChange={(e) => onSaveKpis({ ...kpis, diasSinAccidentes: Number(e.target.value) })} />
+            ) : (
+              <div className="sg-kpi-num">{kpis.diasSinAccidentes}</div>
+            )}
+            <div className="sg-kpi-et">Días sin accidentes con tiempo perdido</div>
+          </div>
+        </div>
+        <div className={"sg-kpi sg-t-" + toneNum(nAccidentes, "rojo")}>
+          <div className="sg-kpi-ico"><SgIcono nombre="cruz" size={28} /></div>
+          <div>
+            <div className="sg-kpi-num">{nAccidentes}</div>
+            <div className="sg-kpi-et">Accidentes reportados</div>
+            {nAccidentes === 0 && <div className="sg-kpi-sub">Sin registros</div>}
+          </div>
+        </div>
+        <div className={"sg-kpi sg-t-" + toneNum(nIncidentes, "naranja")}>
+          <div className="sg-kpi-ico"><SgIcono nombre="alerta" size={28} /></div>
+          <div>
+            <div className="sg-kpi-num">{nIncidentes}</div>
+            <div className="sg-kpi-et">Incidentes registrados</div>
+            {nIncidentes === 0 && <div className="sg-kpi-sub">Sin registros</div>}
+          </div>
+        </div>
+        <div className={"sg-kpi sg-t-" + toneNum(condiciones.length, "naranja")}>
+          <div className="sg-kpi-ico"><SgIcono nombre="triangulo" size={28} /></div>
+          <div>
+            <div className="sg-kpi-num">{condiciones.length}</div>
+            <div className="sg-kpi-et">Condiciones inseguras detectadas</div>
+            {nDetenidas > 0 && <div className="sg-kpi-sub" style={{ color: "#C0392B" }}>{nDetenidas} con actividad detenida</div>}
+          </div>
+        </div>
       </div>
 
-      {(editMode || (evidencias && evidencias.length > 0)) && (
-        <div className="seg-panel">
-          <style>{`
-            .seg-evidencia-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; width: 100%; }
-            .seg-evidencia-item { display: flex; flex-direction: column; gap: 6px; align-items: center; position: relative; width: 150px; }
-            .seg-evidencia-item img {
-              width: 150px; height: 110px; border-radius: 8px; border: 1px solid #E7ECF2;
-              object-fit: cover; display: block; cursor: zoom-in;
-            }
-            .seg-evidencia-link {
-              font-size: 13px; color: #2E6FC4; text-decoration: none; font-weight: 600;
-            }
-            .seg-evidencia-link:hover { text-decoration: underline; }
-            .seg-evidencia-delete {
-              border: none; background: #C0392B; color: #fff; font-size: 12px; font-weight: 600;
-              border-radius: 6px; padding: 4px 10px; cursor: pointer;
-            }
-            .seg-evidencia-upload {
-              display: inline-flex; align-items: center; gap: 8px; margin-top: 14px;
-            }
-          `}</style>
-          <div className="seg-panel-head">
-            <div className="seg-panel-title">Evidencia fotográfica</div>
-          </div>
-          <div className="seg-evidencia-grid">
-            {(evidencias || []).map((ev, i) => (
-              <div className="seg-evidencia-item" key={i}>
-                <img src={ev.url} alt={`Evidencia fotográfica ${i + 1}`} onClick={() => setFotoAbierta(i)} title="Clic para ver la imagen completa" onError={(e) => { e.target.style.display = "none"; }} />
-                {editMode && (
-                  <button className="seg-evidencia-delete" onClick={() => deleteEvidencia(i)}>Eliminar foto</button>
+      <div className="sg-main">
+        <div>
+          <div className="sg-sec"><b>Incidentes y condiciones del día</b><em>{listaIncs.length + condiciones.length}</em><i /></div>
+          <div className="sg-cards">
+            {listaIncs.length === 0 && (
+              <div className="sg-ok"><SgIcono nombre="check" size={22} />Sin accidentes ni incidentes registrados</div>
+            )}
+            {listaIncs.map((inc, i) => {
+              const ti = SG_TIPOS_INC[inc.tipo] || SG_TIPOS_INC.DE;
+              return (
+                <article className={"sg-card sg-t-" + ti.clave} key={"inc" + i}>
+                  <div className="sg-card-top">
+                    <span className="sg-loc">{inc.folio || "Sin folio"}</span>
+                    <span className="sg-pill"><i />{ti.label}</span>
+                  </div>
+                  <p className="sg-desc">{inc.descripcion}</p>
+                  {(inc.turno || inc.fecha) && <div className="sg-lab">{[inc.turno, formatFechaLarga(inc.fecha) || inc.fecha].filter(Boolean).join(" · ")}</div>}
+                </article>
+              );
+            })}
+            {condiciones.length === 0 && (
+              <div className="sg-ok"><SgIcono nombre="check" size={22} />Sin condiciones inseguras detectadas</div>
+            )}
+            {condiciones.map((c) => (
+              <article className={"sg-card sg-t-" + c.estado.clave} key={"cond" + c.i}>
+                <div className="sg-card-top">
+                  {c.ubic ? <span className="sg-loc"><SgIcono nombre="pin" size={22} />{c.ubic}</span> : <span className="sg-lab">Ubicación no indicada</span>}
+                  <span className="sg-pill"><i />{c.estado.label}</span>
+                </div>
+                <div>
+                  <div className="sg-lab">Tipo de condición</div>
+                  <div className="sg-tipo">{c.tipo}</div>
+                </div>
+                <p className="sg-desc">{c.texto}</p>
+                {c.accion && (
+                  <div className="sg-accion">
+                    <SgIcono nombre="tarea" size={22} />
+                    <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{c.accion}</b></div>
+                  </div>
                 )}
-              </div>
+              </article>
             ))}
           </div>
-          {editMode && (
-            <label className="seg-evidencia-upload">
-              <span className="mv-timer-btn" style={{ cursor: "pointer" }}>+ Agregar foto</span>
-              <input type="file" accept="image/*" onChange={handleFotoUpload} style={{ display: "none" }} />
-            </label>
+
+          {(editMode || (evidencias && evidencias.length > 0)) && (
+            <div className="seg-panel" style={{ marginTop: 18 }}>
+              <style>{`
+                .seg-evidencia-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; width: 100%; }
+                .seg-evidencia-item { display: flex; flex-direction: column; gap: 6px; align-items: center; position: relative; width: 150px; }
+                .seg-evidencia-item img {
+                  width: 150px; height: 110px; border-radius: 8px; border: 1px solid #E7ECF2;
+                  object-fit: cover; display: block; cursor: zoom-in;
+                }
+                .seg-evidencia-link {
+                  font-size: 13px; color: #2E6FC4; text-decoration: none; font-weight: 600;
+                }
+                .seg-evidencia-link:hover { text-decoration: underline; }
+                .seg-evidencia-delete {
+                  border: none; background: #C0392B; color: #fff; font-size: 12px; font-weight: 600;
+                  border-radius: 6px; padding: 4px 10px; cursor: pointer;
+                }
+                .seg-evidencia-upload {
+                  display: inline-flex; align-items: center; gap: 8px; margin-top: 14px;
+                }
+              `}</style>
+              <div className="seg-panel-head">
+                <div className="seg-panel-title">Evidencia fotográfica</div>
+              </div>
+              <div className="seg-evidencia-grid">
+                {(evidencias || []).map((ev, i) => (
+                  <div className="seg-evidencia-item" key={i}>
+                    <img src={ev.url} alt={`Evidencia fotográfica ${i + 1}`} onClick={() => setFotoAbierta(i)} title="Clic para ver la imagen completa" onError={(e) => { e.target.style.display = "none"; }} />
+                    {editMode && (
+                      <button className="seg-evidencia-delete" onClick={() => deleteEvidencia(i)}>Eliminar foto</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {editMode && (
+                <label className="seg-evidencia-upload">
+                  <span className="mv-timer-btn" style={{ cursor: "pointer" }}>+ Agregar foto</span>
+                  <input type="file" accept="image/*" onChange={handleFotoUpload} style={{ display: "none" }} />
+                </label>
+              )}
+            </div>
+          )}
+
+          {fotoAbierta != null && evidencias && evidencias[fotoAbierta] && (
+            <div
+              onClick={() => setFotoAbierta(null)}
+              style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(10,16,24,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+            >
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setFotoAbierta(null); }}
+                style={{ position: "absolute", top: 16, left: 16, background: "#fff", color: "#16202E", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, fontSize: 15, cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.35)" }}
+              >
+                ← Regresar
+              </button>
+              <img
+                src={evidencias[fotoAbierta].url}
+                alt={`Evidencia fotográfica ${fotoAbierta + 1}`}
+                onClick={(e) => e.stopPropagation()}
+                style={{ height: "calc(100vh - 32px)", width: "calc(100vw - 32px)", objectFit: "contain", borderRadius: 6 }}
+              />
+            </div>
           )}
         </div>
-      )}
 
-      {fotoAbierta != null && evidencias && evidencias[fotoAbierta] && (
-        <div
-          onClick={() => setFotoAbierta(null)}
-          style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(10,16,24,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
-        >
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); setFotoAbierta(null); }}
-            style={{ position: "absolute", top: 16, left: 16, background: "#fff", color: "#16202E", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, fontSize: 15, cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.35)" }}
-          >
-            ← Regresar
-          </button>
-          <img
-            src={evidencias[fotoAbierta].url}
-            alt={`Evidencia fotográfica ${fotoAbierta + 1}`}
-            onClick={(e) => e.stopPropagation()}
-            style={{ height: "calc(100vh - 32px)", width: "calc(100vw - 32px)", objectFit: "contain", borderRadius: 6 }}
-          />
-        </div>
-      )}
-        </div>
-      </div>
-
-      <div className="seg-panel">
-        <div className="seg-panel-head">
-          <div className="seg-panel-title" style={{ width: "100%", textAlign: "center", fontSize: 35 }}>RIT</div>
-        </div>
-        <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
-          {[["ultima", "Plática de Hoy"], ["siguiente", "Plática de Mañana"]].map(([k, titulo]) => {
+        <div>
+          <div className="sg-sec"><b>RIT · Pláticas de seguridad</b><i /></div>
+          {[["ultima", "Plática de hoy"], ["siguiente", "Plática de mañana"]].map(([k, titulo]) => {
             const p = (rit && rit[k]) || { tema: "", responsable: "", fecha: "" };
             return (
-              <div key={k} style={{ flex: 1, minWidth: 280, border: "1px solid #E7ECF2", borderLeft: "4px solid #D2691E", borderRadius: 8, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 6 }}>
-                <div className="seg-kpi-label">{titulo}</div>
+              <div className="sg-rit" key={k}>
+                <div className="sg-rit-dia"><SgIcono nombre="voz" size={20} />{titulo}</div>
                 {editMode ? (
                   <>
                     <input className="seg-input wide" placeholder="Tema de la plática" value={p.tema} onChange={(e) => updateRit(k, "tema", e.target.value)} />
-                    <input className="seg-input wide" placeholder="Responsable de impartirla" value={p.responsable} onChange={(e) => updateRit(k, "responsable", e.target.value)} />
+                    <input className="seg-input wide" placeholder="Departamento responsable" value={p.responsable} onChange={(e) => updateRit(k, "responsable", e.target.value)} />
                     <input type="date" className="seg-input" style={{ width: 160, textAlign: "left" }} value={p.fecha} onChange={(e) => updateRit(k, "fecha", e.target.value)} />
                   </>
                 ) : (
                   <>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: p.tema ? "#16202E" : "#B0BAC8" }}>{p.tema || "Sin capturar"}</div>
-                    <div style={{ fontSize: 15.5, color: "#52606D" }}>Responsable: <b>{p.responsable || "—"}</b></div>
-                    {p.fecha && <div style={{ fontSize: 13.5, color: "#8492A6" }}>{formatFechaLarga(p.fecha)}</div>}
+                    <div className={"sg-rit-tema" + (p.tema ? "" : " vacio")}>{p.tema || "Sin capturar"}</div>
+                    <div className="sg-rit-meta">
+                      <div><SgIcono nombre="persona" size={18} />Departamento responsable: <b style={{ color: "#16202E" }}>{p.responsable || "—"}</b></div>
+                      {p.fecha && <div><SgIcono nombre="calendario" size={18} />{sgFechaCompleta(p.fecha)}</div>}
+                    </div>
                   </>
                 )}
               </div>
@@ -1211,28 +1375,54 @@ function SeguridadPanel({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, ve
         </div>
       </div>
 
-      <div className="seg-panel">
-        <div className="seg-panel-head">
-          <div className="seg-panel-title">Puntos relevantes del día</div>
-        </div>
-        {notas.map((nota, i) => (
-          <div className="seg-notas-item" key={i}>
-            <span className="seg-notas-dot" />
-            {editMode ? (
+      {editMode && (
+        <div className="seg-panel" style={{ marginTop: 20 }}>
+          <div className="seg-panel-head">
+            <div className="seg-panel-title">Editar incidentes y condiciones del día</div>
+          </div>
+          <div className="seg-panel-caption" style={{ marginBottom: 10 }}>
+            Incidentes: Folio (ej. INC-2212) · Tipo (DE = daño a equipo, AP = accidente personal, ACT = accidente con tiempo, ALERTA) · Descripción · Turno · Fecha. Condiciones: un renglón por registro; las tarjetas leen la ubicación (Xo y nivel), el estado y la acción solicitada de lo que escribas.
+          </div>
+          {incidentes.map((inc, i) => (
+            <div className="seg-inc-item" key={i}>
+              <span className="seg-badge" style={{ background: tipoIncidenteColor(inc.tipo), flexShrink: 0 }}>
+                <select value={inc.tipo} onChange={(e) => updateIncidente(i, "tipo", e.target.value)} style={{ background: "transparent", border: "none", color: "#fff", fontWeight: 700 }}>
+                  <option value="DE" style={{ color: "#000" }}>DE</option>
+                  <option value="AP" style={{ color: "#000" }}>AP</option>
+                  <option value="ACT" style={{ color: "#000" }}>ACT</option>
+                  <option value="ALERTA" style={{ color: "#000" }}>ALERTA</option>
+                </select>
+              </span>
+              <div style={{ flex: 1 }}>
+                <input className="seg-input wide" style={{ fontWeight: 700, marginBottom: 4 }} placeholder="Folio, ej. INC-2212" value={inc.folio} onChange={(e) => updateIncidente(i, "folio", e.target.value)} />
+                <input className="seg-input wide" style={{ marginBottom: 4 }} placeholder="Describe qué ocurrió" value={inc.descripcion} onChange={(e) => updateIncidente(i, "descripcion", e.target.value)} />
+                <div style={{ display: "flex", gap: 8 }}>
+                  <select className="seg-input" style={{ width: 130, textAlign: "left" }} value={inc.turno} onChange={(e) => updateIncidente(i, "turno", e.target.value)}>
+                    <option value="">Turno...</option>
+                    <option value="1er Turno">1er Turno</option>
+                    <option value="2do Turno">2do Turno</option>
+                  </select>
+                  <input type="date" className="seg-input" style={{ width: 140, textAlign: "left" }} value={inc.fecha} onChange={(e) => updateIncidente(i, "fecha", e.target.value)} />
+                  <button className="mv-timer-btn" onClick={() => deleteIncidente(i)}>Eliminar</button>
+                </div>
+              </div>
+            </div>
+          ))}
+          <button className="mv-timer-btn" style={{ margin: "8px 0 16px" }} onClick={addIncidente}>Agregar incidente</button>
+          {notas.map((nota, i) => (
+            <div className="seg-notas-item" key={i}>
+              <span className="seg-notas-dot" />
               <div style={{ display: "flex", gap: 8, flex: 1 }}>
                 <input className="seg-input wide" value={nota} onChange={(e) => updateNota(i, e.target.value)} />
                 <button className="mv-timer-btn" onClick={() => deleteNota(i)}>Eliminar</button>
               </div>
-            ) : (
-              <span>{nota}</span>
-            )}
-          </div>
-        ))}
-        {editMode && (
-          <button className="mv-timer-btn" style={{ marginTop: 10 }} onClick={addNota}>Agregar punto</button>
-        )}
-      </div>
+            </div>
+          ))}
+          <button className="mv-timer-btn" style={{ marginTop: 10 }} onClick={addNota}>Agregar condición</button>
+        </div>
+      )}
 
+      <div style={{ height: 20 }} />
       <div className="seg-panel">
         <div className="seg-panel-head">
           <div>
