@@ -1312,7 +1312,7 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
     <div className="sg-root" style={{ display: "flex", flexDirection: "column", gap: 0 }}>
       <SgEstilos />
 
-      <SgEncabezado editMode={editMode} kpis={kpis} onSaveKpis={onSaveKpis} calendario={calendario} />
+      {calendario}
       {banner}
 
       <div className="sg-kpis">
@@ -1823,24 +1823,6 @@ function sgHoyIso() {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 
-function SgEncabezado({ editMode, kpis, onSaveKpis, calendario }) {
-  return (
-    <header className="sg-head">
-      <div className="sg-head-l">
-        <div className="sg-logo"><SgIcono nombre="escudo" size={30} /></div>
-        <div style={{ minWidth: 0 }}>
-          {editMode ? (
-            <input className="sg-in" style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: 28, letterSpacing: "0.04em", width: "min(420px, 100%)" }} value={kpis.titulo ?? "REPORTE DIARIO"} onChange={(e) => onSaveKpis({ ...kpis, titulo: e.target.value })} />
-          ) : (
-            <div className="sg-titulo">{kpis.titulo || "REPORTE DIARIO"}</div>
-          )}
-        </div>
-      </div>
-      {calendario}
-    </header>
-  );
-}
-
 function SgCalendario({ valor, hoyIso, marcados, onElegir }) {
   const pad = (n) => String(n).padStart(2, "0");
   const dePartes = (iso) => { const [y, m] = String(iso).split("-").map((n) => parseInt(n, 10)); return { y, m: m - 1 }; };
@@ -1919,7 +1901,7 @@ function SgDia({ dia, props, calendario, onVolver }) {
     return (
       <div className="sg-root">
         <SgEstilos />
-        <SgEncabezado editMode={false} kpis={props.kpis || {}} onSaveKpis={() => {}} calendario={calendario} />
+        {calendario}
         {banner}
         <div className="sg-vacio">
           {estado === "cargando" ? <span>Cargando registro…</span> : (
@@ -1990,9 +1972,13 @@ function SeguridadPanel(props) {
     }, 1200);
   }, [firma, editMode]);
 
-  const calendario = (
+  // El selector de fecha vive en el módulo superior de la agenda (Seguridad · REPORTE DIARIO); si ese hueco no existe se muestra aquí mismo.
+  const [hueco, setHueco] = useState(null);
+  useLayoutEffect(() => { setHueco(document.getElementById("sg-topbar-slot")); });
+  const selector = (
     <SgCalendario valor={dia || hoyIso} hoyIso={hoyIso} marcados={indice || {}} onElegir={(iso) => setDia(iso === hoyIso ? null : iso)} />
   );
+  const calendario = hueco ? ReactDOM.createPortal(selector, hueco) : <div style={{ display: "flex", justifyContent: "flex-end" }}>{selector}</div>;
   if (dia === null) return <SgVista {...props} calendario={calendario} />;
   return <SgDia key={dia} dia={dia} props={props} calendario={calendario} onVolver={() => setDia(null)} />;
 }
@@ -8900,6 +8886,7 @@ function App() {
 
         .mv-topbar { position: relative; }
         .mv-topbar-left { min-width: 0; }
+        .mv-topbar-slot { margin-left: auto; margin-right: 4px; }
         .mv-topbar-left.centrado { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; }
         .mv-topbar-left.centrado .mv-big-title { font-size: 50px; }
         .mv-topbar-left.centrado + .mv-timer-block { margin-left: auto; position: relative; }
@@ -9175,9 +9162,10 @@ function App() {
         <div className="mv-topbar">
           <div key={activeId} className={`mv-topbar-left ${activeItem.id === "compromisos" ? "centrado" : ""}`}>
             <div className="mv-eyebrow">Punto {activeItem.numero} de {AGENDA.length}</div>
-            <div className="mv-big-title">{activeItem.titulo}</div>
+            <div className="mv-big-title">{activeItem.id === "seguridad" ? "Seguridad (REPORTE DIARIO)" : activeItem.titulo}</div>
             {activeItem.subtitulo && <div className="mv-big-sub">{activeItem.subtitulo}</div>}
           </div>
+          {activeItem.id === "seguridad" && <div id="sg-topbar-slot" className="mv-topbar-slot" />}
 
           <div className="mv-timer-block">
             <div className="mv-timer-ring-wrap">
