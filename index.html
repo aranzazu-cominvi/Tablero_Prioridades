@@ -1116,7 +1116,7 @@ function SgFoto({ id, editMode, onAbrir, onQuitar }) {
   const url = SG_FOTOS_CACHE[id] || (d && d.url) || "";
   return (
     <div className="sg-foto">
-      {url ? <img src={url} alt="Fotografía" onClick={() => onAbrir(url)} title="Clic para ver la imagen completa" /> : <span className="sg-foto-carga">Cargando…</span>}
+      {url ? <img src={url} alt="Fotografía" onClick={(e) => { e.stopPropagation(); onAbrir(url); }} title="Clic para ver la imagen completa" /> : <span className="sg-foto-carga">Cargando…</span>}
       {editMode && <button type="button" className="sg-foto-x" onClick={onQuitar} title="Quitar fotografía">✕</button>}
     </div>
   );
@@ -1246,7 +1246,8 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
   const ORDEN_ESTADOS = ["rojo", "naranja", "verde", "nd"];
   const gruposEstado = ORDEN_ESTADOS.map((clave) => ({ clave, label: SG_ESTADOS[clave], items: condiciones.filter((c) => c.estado.clave === clave) })).filter((g) => g.items.length > 0);
   const vistaCond = (c) => (
-    <article className={"sg-card sg-t-" + c.estado.clave} key={"cond" + c.i}>
+    <PantallaCompleta className="sg-pc" key={"cond" + c.i} deshabilitado={editMode}>
+    <article className={"sg-card sg-t-" + c.estado.clave}>
       <div className="sg-card-top">
         {c.ubic ? <span className="sg-loc"><SgIcono nombre="pin" size={22} />{c.ubic}</span> : <span className="sg-lab">Ubicación no indicada</span>}
         <span className="sg-pill"><i />{c.estado.label}</span>
@@ -1266,6 +1267,7 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
       )}
       <SgFotos fotos={c.fotos} editMode={false} onChange={() => {}} onAbrir={setFotoAbierta} />
     </article>
+    </PantallaCompleta>
   );
   const kpiEditable = (campo, auto, valor, etiqueta, icono, tono, subExtra) => (
     <div className={"sg-kpi sg-t-" + toneNum(valor, tono)}>
@@ -1386,7 +1388,8 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
                 );
               }
               return (
-                <article className={"sg-card sg-t-" + claveInc} key={"inc" + i}>
+                <PantallaCompleta className="sg-pc" key={"inc" + i} deshabilitado={editMode}>
+                <article className={"sg-card sg-t-" + claveInc}>
                   <div className="sg-card-top">
                     <span className="sg-loc">{inc.folio || "Sin folio"}</span>
                     <span className={"sg-pill sg-t-" + ti.clave}><i />{ti.label}</span>
@@ -1405,6 +1408,7 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
                   {(inc.turno || inc.fecha) && <div className="sg-lab">{[inc.turno, formatFechaLarga(inc.fecha) || inc.fecha].filter(Boolean).join(" · ")}</div>}
                   <SgFotos fotos={inc.fotos} editMode={false} onChange={() => {}} onAbrir={setFotoAbierta} />
                 </article>
+                </PantallaCompleta>
               );
             })}
             {editMode && (
@@ -1457,7 +1461,7 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
           {fotoAbierta && (
             <div
               onClick={() => setFotoAbierta(null)}
-              style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(10,16,24,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+              className="sg-lightbox" style={{ position: "fixed", inset: 0, zIndex: 100000, background: "rgba(10,16,24,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
             >
               <button
                 type="button"
@@ -1743,6 +1747,11 @@ function SgEstilos() {
         .sg-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .sg-add { border: 2px dashed #9AA7B6; background: transparent; color: #52606D; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 18px; cursor: pointer; min-height: 56px; grid-column: 1 / -1; }
         .sg-add:hover { border-color: #1B7F4B; color: #1B7F4B; background: #F4FAF6; }
+        .sg-pc { display: flex; flex-direction: column; min-width: 0; }
+        .sg-pc > .sg-card { flex: 1; }
+        .pc-ov .sg-pc { max-width: 1100px; min-height: 0; margin-left: auto !important; margin-right: auto !important; }
+        .pc-ov .sg-pc > .sg-card { flex: none; }
+        .pc-ov .sg-foto { width: 300px; height: 225px; }
         .sg-fotos { margin-top: auto; border-top: 1px dashed #D5DDE6; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
         .sg-fotos-grid { display: flex; flex-wrap: wrap; gap: 10px; }
         .sg-foto { position: relative; width: 150px; height: 112px; border-radius: 10px; overflow: hidden; border: 1px solid #E1E7EE; background: #F1F4F8; display: flex; align-items: center; justify-content: center; }
@@ -2128,7 +2137,7 @@ function PantallaCompleta({ children, className, style, deshabilitado }) {
   const [abierto, setAbierto] = useState(false);
   useEffect(() => {
     if (!abierto) return undefined;
-    const onKey = (e) => { if (e.key === "Escape") setAbierto(false); };
+    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector(".sg-lightbox")) setAbierto(false); };
     window.addEventListener("keydown", onKey);
     const previo = document.body.style.overflow;
     document.body.style.overflow = "hidden";
