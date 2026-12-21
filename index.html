@@ -1122,6 +1122,8 @@ function SgFoto({ id, editMode, onAbrir, onQuitar }) {
     </div>
   );
 }
+// Espacio vacío con el nombre de una sección: en vista, si la tarjeta de al lado sí la tiene, ocupa su alto para que todo quede a la misma altura.
+const sgPh = (k) => <div className="sg-ph" data-sg={k} />;
 function SgFotos({ fotos, editMode, onChange, onAbrir }) {
   const lista = Array.isArray(fotos) ? fotos : [];
   const [subiendo, setSubiendo] = useState(false);
@@ -1174,7 +1176,24 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
     if (editMode) { tarjetas().forEach((c) => { c.style.minHeight = ""; }); return undefined; }
     const igualar = () => {
       const lista = tarjetas();
-      lista.forEach((c) => { c.style.minHeight = ""; });
+      lista.forEach((c) => {
+        c.style.minHeight = "";
+        c.querySelectorAll(":scope > [data-sg]").forEach((e) => { e.style.minHeight = ""; if (e.classList.contains("sg-ph")) e.style.display = ""; });
+      });
+      // Alinea cada sección (título, ubicación, descripción, estado, acción, turno, fotos) con la de las tarjetas de su misma fila.
+      const filas = new Map();
+      lista.forEach((c) => {
+        const k = Math.round(c.getBoundingClientRect().top) + "|" + (Array.from(raiz.querySelectorAll(".sg-cards")).indexOf(c.closest(".sg-cards")));
+        if (!filas.has(k)) filas.set(k, []);
+        filas.get(k).push(c);
+      });
+      filas.forEach((fila) => {
+        ["top", "sub", "desc", "estado", "accion", "turno", "fotos"].forEach((sec) => {
+          const els = fila.map((c) => c.querySelector(':scope > [data-sg="' + sec + '"]')).filter(Boolean);
+          const alto = Math.max(0, ...els.filter((e) => !e.classList.contains("sg-ph")).map((e) => e.offsetHeight));
+          if (alto > 0) els.forEach((e) => { e.style.minHeight = alto + "px"; if (e.classList.contains("sg-ph")) e.style.display = "block"; });
+        });
+      });
       const alto = Math.max(0, ...lista.map((c) => c.offsetHeight));
       if (alto > 0) lista.forEach((c) => { c.style.minHeight = alto + "px"; });
     };
@@ -1249,24 +1268,28 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
   const vistaCond = (c) => (
     <PantallaCompleta className="sg-pc" key={"cond" + c.i} deshabilitado={editMode}>
     <article className={"sg-card sg-t-" + c.estado.clave}>
-      <div className="sg-card-top">
+      <div className="sg-card-top" data-sg="top">
         {c.ubic ? <span className="sg-loc"><SgIcono nombre="pin" size={22} />{c.ubic}</span> : <span className="sg-lab">Ubicación no indicada</span>}
         <span className="sg-pill"><i />{c.estado.label}</span>
       </div>
-      {c.tipo && (
-        <div>
+      {c.tipo ? (
+        <div data-sg="sub">
           <div className="sg-lab">Tipo de condición</div>
           <div className="sg-tipo">{c.tipo}</div>
         </div>
-      )}
-      <p className="sg-desc">{c.texto}</p>
-      {c.accion && (
-        <div className="sg-accion">
+      ) : sgPh("sub")}
+      <p className="sg-desc" data-sg="desc">{c.texto}</p>
+      {sgPh("estado")}
+      {c.accion ? (
+        <div className="sg-accion" data-sg="accion">
           <SgIcono nombre="tarea" size={22} />
           <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{c.accion}</b></div>
         </div>
-      )}
-      <SgFotos fotos={c.fotos} editMode={false} onChange={() => {}} onAbrir={setFotoAbierta} />
+      ) : sgPh("accion")}
+      {sgPh("turno")}
+      <div data-sg="fotos" className={Array.isArray(c.fotos) && c.fotos.length ? "" : "sg-ph"}>
+        <SgFotos fotos={c.fotos} editMode={false} onChange={() => {}} onAbrir={setFotoAbierta} />
+      </div>
     </article>
     </PantallaCompleta>
   );
@@ -1391,23 +1414,25 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
               return (
                 <PantallaCompleta className="sg-pc" key={"inc" + i} deshabilitado={editMode}>
                 <article className={"sg-card sg-t-" + claveInc}>
-                  <div className="sg-card-top">
+                  <div className="sg-card-top" data-sg="top">
                     <span className="sg-loc">{inc.folio || "Sin folio"}</span>
                     <span className={"sg-pill sg-t-" + ti.clave}><i />{ti.label}</span>
                   </div>
-                  {inc.ubic && <div className="sg-loc" style={{ fontSize: 20 }}><SgIcono nombre="pin" size={20} />{inc.ubic}</div>}
-                  <p className="sg-desc">{inc.descripcion}</p>
-                  {SG_ESTADOS[inc.estado] && (
-                    <div><div className="sg-lab">Estado de atención</div><span className="sg-pill" style={{ marginTop: 4 }}><i />{SG_ESTADOS[inc.estado]}</span></div>
-                  )}
-                  {inc.accion && (
-                    <div className="sg-accion">
+                  {inc.ubic ? <div className="sg-loc" data-sg="sub" style={{ fontSize: 20 }}><SgIcono nombre="pin" size={20} />{inc.ubic}</div> : sgPh("sub")}
+                  <p className="sg-desc" data-sg="desc">{inc.descripcion}</p>
+                  {SG_ESTADOS[inc.estado] ? (
+                    <div data-sg="estado"><div className="sg-lab">Estado de atención</div><span className="sg-pill" style={{ marginTop: 4 }}><i />{SG_ESTADOS[inc.estado]}</span></div>
+                  ) : sgPh("estado")}
+                  {inc.accion ? (
+                    <div className="sg-accion" data-sg="accion">
                       <SgIcono nombre="tarea" size={22} />
                       <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{inc.accion}</b></div>
                     </div>
-                  )}
-                  {(inc.turno || inc.fecha) && <div className="sg-lab">{[inc.turno, formatFechaLarga(inc.fecha) || inc.fecha].filter(Boolean).join(" · ")}</div>}
-                  <SgFotos fotos={inc.fotos} editMode={false} onChange={() => {}} onAbrir={setFotoAbierta} />
+                  ) : sgPh("accion")}
+                  {(inc.turno || inc.fecha) ? <div className="sg-lab" data-sg="turno">{[inc.turno, formatFechaLarga(inc.fecha) || inc.fecha].filter(Boolean).join(" · ")}</div> : sgPh("turno")}
+                  <div data-sg="fotos" className={Array.isArray(inc.fotos) && inc.fotos.length ? "" : "sg-ph"}>
+                    <SgFotos fotos={inc.fotos} editMode={false} onChange={() => {}} onAbrir={setFotoAbierta} />
+                  </div>
                 </article>
                 </PantallaCompleta>
               );
@@ -1749,6 +1774,8 @@ function SgEstilos() {
         .pc-ov .sg-foto { width: 300px; height: 225px; }
         .pc-ov .pc-body:has(.sg-pc) { display: flex; flex-direction: column; }
         .pc-ov .pc-body:has(.sg-pc) > .pc-zoom { margin: auto 0; }
+        .sg-ph { display: none; }
+        .sg-card > [data-sg="fotos"] { margin-top: auto; }
         .sg-fotos { margin-top: auto; border-top: 1px dashed #D5DDE6; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
         .sg-fotos-grid { display: flex; flex-wrap: wrap; gap: 10px; }
         .sg-foto { position: relative; width: 150px; height: 112px; border-radius: 10px; overflow: hidden; border: 1px solid #E1E7EE; background: #F1F4F8; display: flex; align-items: center; justify-content: center; }
