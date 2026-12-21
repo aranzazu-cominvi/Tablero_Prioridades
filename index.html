@@ -1164,6 +1164,24 @@ function sgFechaCompleta(iso) {
 
 function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificaciones, onSaveVerificaciones, incidentes, onSaveIncidentes, notas, onSaveNotas, evidencias, onSaveEvidencias, editMode, calendario, banner }) {
   const [fotoAbierta, setFotoAbierta] = useState(null);
+  const principalRef = useRef(null);
+  // En vista, todas las tarjetas (incidentes y condiciones) toman el alto de la más alta para verse del mismo tamaño.
+  useLayoutEffect(() => {
+    const raiz = principalRef.current;
+    if (!raiz) return undefined;
+    const tarjetas = () => Array.from(raiz.querySelectorAll(".sg-card"));
+    if (editMode) { tarjetas().forEach((c) => { c.style.minHeight = ""; }); return undefined; }
+    const igualar = () => {
+      const lista = tarjetas();
+      lista.forEach((c) => { c.style.minHeight = ""; });
+      const alto = Math.max(0, ...lista.map((c) => c.offsetHeight));
+      if (alto > 0) lista.forEach((c) => { c.style.minHeight = alto + "px"; });
+    };
+    igualar();
+    window.addEventListener("resize", igualar);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(igualar);
+    return () => window.removeEventListener("resize", igualar);
+  });
   useEffect(() => {
     if (fotoAbierta == null) return undefined;
     const alTecla = (e) => { if (e.key === "Escape") setFotoAbierta(null); };
@@ -1319,7 +1337,7 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
         </div>
       </div>
 
-      <div className="sg-main">
+      <div className="sg-main" ref={principalRef}>
         <div>
           <div className="sg-sec"><i /><b>Incidentes y condiciones del día</b><em>{listaIncs.length + condiciones.length}</em><i /></div>
           <div className="sg-cards">
@@ -1691,7 +1709,7 @@ function SgEstilos() {
         .sg-sec b { font-family: 'Barlow Condensed', sans-serif; font-size: 23px; letter-spacing: 0.06em; color: #16202E; text-transform: uppercase; font-weight: 700; line-height: 1.05; }
         .sg-sec em { font-style: normal; background: #16202E; color: #FFFFFF; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
         .sg-sec i { flex: 1; height: 1px; background: #D5DDE6; }
-        .sg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px; }
+        .sg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 18px; }
         .sg-card { background: #FFFFFF; border: 1px solid #E1E7EE; border-left: 6px solid var(--c); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 10px rgba(22,32,46,0.05); }
         .sg-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .sg-loc { display: inline-flex; align-items: center; gap: 7px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; color: #16202E; line-height: 1.1; }
@@ -1725,7 +1743,7 @@ function SgEstilos() {
         .sg-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .sg-add { border: 2px dashed #9AA7B6; background: transparent; color: #52606D; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 18px; cursor: pointer; min-height: 56px; grid-column: 1 / -1; }
         .sg-add:hover { border-color: #1B7F4B; color: #1B7F4B; background: #F4FAF6; }
-        .sg-fotos { border-top: 1px dashed #D5DDE6; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .sg-fotos { margin-top: auto; border-top: 1px dashed #D5DDE6; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
         .sg-fotos-grid { display: flex; flex-wrap: wrap; gap: 10px; }
         .sg-foto { position: relative; width: 150px; height: 112px; border-radius: 10px; overflow: hidden; border: 1px solid #E1E7EE; background: #F1F4F8; display: flex; align-items: center; justify-content: center; }
         .sg-foto img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
