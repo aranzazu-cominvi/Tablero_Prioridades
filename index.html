@@ -8703,6 +8703,22 @@ function App() {
     );
   } else if (activeItem.id === "rh") {
     renderContent = (
+      <>
+      <div style={{ display: "flex", justifyContent: "center", margin: "0 0 18px" }}>
+        <a
+          href="https://claude.ai/artifact/7WwFjB3r3KiL5tykRNAtZ6"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex", alignItems: "center", gap: 10,
+            padding: "12px 26px", borderRadius: 12, background: "#0b2545", color: "#fff",
+            fontWeight: 700, fontSize: 16, textDecoration: "none",
+            boxShadow: "0 6px 16px -8px rgba(11,37,69,.6)",
+          }}
+        >
+          Abrir Reporte diario RH ↗
+        </a>
+      </div>
       <RHPanel
         cuadrilla={cuadrillaRH}
         onSaveCuadrilla={saveCuadrillaRH}
@@ -8716,6 +8732,7 @@ function App() {
         onSaveAusentismo={saveAusentismoRH}
         editMode={editMode}
       />
+      </>
     );
   } else if (activeItem.id === "seguridad") {
     renderContent = (
