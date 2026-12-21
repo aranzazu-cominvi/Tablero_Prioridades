@@ -1278,7 +1278,8 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
   const condVista = editMode ? condTodas : condiciones;
   const autoAcc = listaIncs.filter((x) => x.tipo === "ACT" || x.tipo === "AP").length;
   const autoInc = listaIncs.length - autoAcc;
-  const kpiVal = (campo, auto) => (typeof kpis[campo] === "number" ? kpis[campo] : auto);
+  // Accidentes, incidentes y condiciones se cuentan solos a partir de los registros (ya no hay cifra manual que los congele).
+  const kpiVal = (campo, auto) => auto;
   const setKpi = (campo, v) => { const nuevo = { ...kpis }; if (v === "" || v == null) delete nuevo[campo]; else nuevo[campo] = Number(v); onSaveKpis(nuevo); };
   const nAccidentes = kpiVal("accidentes", autoAcc);
   const nIncidentes = kpiVal("incidentes", autoInc);
@@ -1394,15 +1395,9 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
     <div className={"sg-kpi sg-t-" + toneNum(valor, tono)}>
       <div className="sg-kpi-ico"><SgIcono nombre={icono} size={28} /></div>
       <div>
-        {editMode ? (
-          <input className="sg-kpi-input" type="number" min="0" placeholder={String(auto)} value={typeof kpis[campo] === "number" ? kpis[campo] : ""} onChange={(e) => setKpi(campo, e.target.value)} />
-        ) : (
-          <div className="sg-kpi-num">{valor}</div>
-        )}
+        <div className="sg-kpi-num">{valor}</div>
         <div className="sg-kpi-et">{etiqueta}</div>
-        {editMode ? (
-          <div className="sg-kpi-sub" style={{ color: "#8492A6" }}>Automático: {auto} · vacío = automático</div>
-        ) : (valor === 0 && campo !== "condiciones" ? <div className="sg-kpi-sub">Sin registros</div> : subExtra)}
+        {valor === 0 && campo !== "condiciones" ? <div className="sg-kpi-sub">Sin registros</div> : subExtra}
       </div>
     </div>
   );
