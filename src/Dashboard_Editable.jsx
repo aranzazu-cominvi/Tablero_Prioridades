@@ -6460,416 +6460,42 @@ function AcarreoPorCamionPanel({ rows, otros = [], material, horasTotales, fecha
 }
 
 // =============================================================================
-// RECURSOS HUMANOS
+// RECURSOS HUMANOS — copia del "Reporte diario RH" (artefacto del departamento de RH)
+// Se muestra solo desde las tarjetas hacia abajo; el encabezado lo pone la agenda.
+// La página vive aparte (src/rh.html) y se aloja en un marco aislado (sin acceso a este tablero).
 // =============================================================================
-const DEFAULT_CUADRILLA_RH = {
-  nombre: "Cuadrilla 2",
-  fecha: "2026-10-01",
-  rows: [
-    { categoria: "Operador Jumbo Lineal", total: 5 },
-    { categoria: "Operador Jumbo Anclador", total: 3 },
-    { categoria: "Operador Barrenación Larga", total: 3 },
-    { categoria: "Operador Scoop Tram", total: 8 },
-    { categoria: "Operador Camión Volteo", total: 4 },
-    { categoria: "Operador Camión Bajo Perfil", total: 2 },
-  ],
-};
-
-const DEFAULT_COLABORADORES_ACTIVOS = {
-  operativo: 316,
-  administrativo: 86,
-};
-
-const DEFAULT_RH_DEPARTAMENTOS = [
-  { departamento: "Administrativo", categoria: "Supervisor Mantenimiento", vacante: null, reemplazo: 3, total: 3, enProceso: null, resumen: false },
-  { departamento: "Administrativo", categoria: "Supervisor de Seguridad", vacante: null, reemplazo: 1, total: 1, enProceso: 1, resumen: false },
-  { departamento: "Administrativo", categoria: "Topógrafo", vacante: 1, reemplazo: null, total: null, enProceso: null, resumen: false },
-  { departamento: "Administrativo", categoria: "Paramédico", vacante: null, reemplazo: 1, total: 1, enProceso: null, resumen: false },
-  { departamento: "Administrativo", categoria: "Resumen administrativo", vacante: null, reemplazo: null, total: 6, enProceso: 1, resumen: true },
-  { departamento: "Operativo", categoria: "Operador de ScoopTram", vacante: null, reemplazo: 1, total: 1, enProceso: null, resumen: false },
-  { departamento: "Operativo", categoria: "Operador de Simba", vacante: null, reemplazo: 1, total: 1, enProceso: null, resumen: false },
-  { departamento: "Operativo", categoria: "Operador de Anclador", vacante: null, reemplazo: 1, total: 1, enProceso: 1, resumen: false },
-  { departamento: "Operativo", categoria: "Ayudante de Anclador", vacante: null, reemplazo: 2, total: 2, enProceso: null, resumen: false },
-  { departamento: "Operativo", categoria: "Ayudante de Jumbo Lineal", vacante: null, reemplazo: 1, total: 1, enProceso: 1, resumen: false },
-  { departamento: "Operativo", categoria: "Ayudante de Inyección", vacante: null, reemplazo: 0, total: 0, enProceso: null, resumen: false },
-  { departamento: "Operativo", categoria: "Ayudante de Simba", vacante: null, reemplazo: 1, total: 1, enProceso: null, resumen: false },
-  { departamento: "Operativo", categoria: "Ayudante de Mini Cargador", vacante: null, reemplazo: 1, total: 1, enProceso: null, resumen: false },
-  { departamento: "Operativo", categoria: "Limpieza", vacante: null, reemplazo: 1, total: 1, enProceso: null, resumen: false },
-  { departamento: "Operativo", categoria: "Operador de Moto", vacante: null, reemplazo: 1, total: 1, enProceso: null, resumen: false },
-  { departamento: "Operativo", categoria: "Resumen operativo", vacante: null, reemplazo: null, total: 9, enProceso: 2, resumen: true },
-  { departamento: "Mantenimiento", categoria: "Electromecánico", vacante: null, reemplazo: 1, total: 1, enProceso: null, resumen: false },
-  { departamento: "Mantenimiento", categoria: "Eléctrico", vacante: null, reemplazo: 1, total: 1, enProceso: 1, resumen: false },
-  { departamento: "Mantenimiento", categoria: "Mecánico Diesel", vacante: null, reemplazo: 4, total: 4, enProceso: 1, resumen: false },
-  { departamento: "Mantenimiento", categoria: "Soldador Pailero", vacante: null, reemplazo: 1, total: 1, enProceso: null, resumen: false },
-  { departamento: "Mantenimiento", categoria: "Resumen mantenimiento", vacante: null, reemplazo: null, total: 7, enProceso: 2, resumen: true },
-  { departamento: "Total", categoria: "Total general", vacante: null, reemplazo: null, total: 22, enProceso: 5, resumen: true },
-];
-
-const MESES_RH = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-
-const DEFAULT_ROTACION_MENSUAL = {
-  "2025": [3.83, 5.24, 4.56, 4.55, 3.67, 4.66, 7.54, 6.38, 3.10, 2.87, 3.77, 2.56],
-  "2026": [4.47, 3.43, 6.54, 2.96, 3.18, 3.95, 6.45, 4.65, 2.86, null, null, null],
-};
-
-const DEFAULT_AUSENTISMO_MENSUAL = {
-  "2025": [3.19, 4.15, 3.74, 3.75, 4.44, 4.05, 4.76, 3.70, 2.35, 2.52, 2.43, 3.63],
-  "2026": [5.83, 2.94, 3.07, 3.78, 2.97, 5.66, 5.07, 3.68, 2.60, null, null, null],
-};
-
-function ultimoMesConDato(serie2026) {
-  for (let i = serie2026.length - 1; i >= 0; i--) {
-    if (serie2026[i] != null) return i;
-  }
-  return 0;
-}
-
-function RHPanel({
-  cuadrilla, onSaveCuadrilla,
-  colaboradores, onSaveColaboradores,
-  departamentos, onSaveDepartamentos,
-  rotacion, onSaveRotacion,
-  ausentismo, onSaveAusentismo,
-  editMode,
-}) {
-  function updateCuadrillaMeta(field, value) {
-    onSaveCuadrilla({ ...cuadrilla, [field]: value });
-  }
-  function updateCuadrillaRow(i, field, value) {
-    const rows = cuadrilla.rows.map((r, idx) => (idx === i ? { ...r, [field]: value } : r));
-    onSaveCuadrilla({ ...cuadrilla, rows });
-  }
-  function addCuadrillaRow() {
-    onSaveCuadrilla({ ...cuadrilla, rows: [...cuadrilla.rows, { categoria: "", total: 0 }] });
-  }
-  function deleteCuadrillaRow(i) {
-    onSaveCuadrilla({ ...cuadrilla, rows: cuadrilla.rows.filter((_, idx) => idx !== i) });
-  }
-
-  function updateDepRow(i, field, value) {
-    onSaveDepartamentos(departamentos.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
-  }
-
-  const totalColaboradores = (colaboradores.operativo || 0) + (colaboradores.administrativo || 0);
-  const pieData = [
-    { name: "Operativo", value: colaboradores.operativo || 0 },
-    { name: "Administrativo", value: colaboradores.administrativo || 0 },
-  ];
-  const PIE_COLORS = ["#2E6FC4", "#D2691E"];
-
-  const ultimoIdxRot = ultimoMesConDato(rotacion["2026"]);
-  const ultimoIdxAus = ultimoMesConDato(ausentismo["2026"]);
-  const [mesRotSel, setMesRotSel] = useState(ultimoIdxRot);
-  const [mesAusSel, setMesAusSel] = useState(ultimoIdxAus);
-
-  const rotacionChartData = MESES_RH.map((mes, i) => ({
-    mes: mes.slice(0, 3),
-    "2025": rotacion["2025"][i],
-    "2026": rotacion["2026"][i],
-  }));
-  const ausentismoChartData = MESES_RH.map((mes, i) => ({
-    mes: mes.slice(0, 3),
-    "2025": ausentismo["2025"][i],
-    "2026": ausentismo["2026"][i],
-  }));
-
+function RHTablero() {
+  const marco = useRef(null);
+  const [alto, setAlto] = useState(1650);
+  const [doc] = useState(() => {
+    try {
+      const b64 = ((document.getElementById("rh-src") || {}).textContent || "").trim();
+      if (!b64) return "";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder("utf-8").decode(bytes);
+    } catch (e) { return ""; }
+  });
+  useEffect(() => {
+    const alRecibir = (ev) => {
+      if (!marco.current || ev.source !== marco.current.contentWindow) return;
+      const h = ev.data && ev.data.rhAlto;
+      if (typeof h === "number" && h > 200 && h < 20000) setAlto(Math.ceil(h));
+    };
+    window.addEventListener("message", alRecibir);
+    return () => window.removeEventListener("message", alRecibir);
+  }, []);
+  if (!doc) return <div style={{ padding: 24, color: "#52606D" }}>No se pudo cargar el Reporte diario RH.</div>;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-      <style>{`
-        .rh-panel { background: #FFFFFF; border: 1px solid #E7ECF2; border-radius: 10px; box-shadow: 0 4px 18px rgba(30,41,59,0.06); padding: 22px 24px; }
-        .rh-panel-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
-        .rh-panel-title { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 600; color: #16202E; }
-        .rh-panel-caption { font-size: 12.5px; color: #8492A6; }
-        .rh-table { width: 100%; border-collapse: collapse; font-size: 15px; }
-        .rh-table th {
-          background: #16202E; color: #FFFFFF; font-family: 'Barlow Condensed', sans-serif; font-weight: 600;
-          text-align: center; padding: 9px 12px;
-        }
-        .rh-table th:first-child { text-align: left; }
-        .rh-table td { padding: 8px 12px; text-align: center; border-bottom: 1px solid #F0F3F8; color: #334155; }
-        .rh-table td:first-child { text-align: left; font-weight: 500; }
-        .rh-table tbody tr:nth-child(odd) { background: #FAFBFD; }
-        .rh-table tr.rh-resumen td { background: #FFF3CE; font-weight: 700; color: #16202E; }
-        .rh-table tr.rh-total td { background: #D2691E; color: #fff; font-weight: 700; }
-        .rh-input { width: 100%; border: 1px solid #D8E0EA; border-radius: 6px; padding: 4px 6px; font-size: 14px; font-family: 'Inter', sans-serif; text-align: center; }
-        .rh-kpi-row { display: flex; gap: 20px; flex-wrap: wrap; }
-        .rh-kpi-card { flex: 1; min-width: 150px; text-align: center; }
-        .rh-kpi-label { font-size: 12.5px; color: #8492A6; text-transform: uppercase; letter-spacing: 0.3px; }
-        .rh-kpi-value { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 42px; color: #16202E; }
-        .rh-meta-input { border: 1px solid #D8E0EA; border-radius: 6px; padding: 5px 9px; font-size: 14px; font-family: 'Inter', sans-serif; }
-        .rh-mes-highlight { background: linear-gradient(180deg, #16202E 0%, #223349 100%); border-radius: 10px; padding: 16px 20px; color: #fff; flex: 1; min-width: 200px; }
-        .rh-mes-highlight .rh-kpi-label { color: #9FB0C3; }
-        .rh-mes-highlight .rh-kpi-value { color: #fff; font-size: 34px; }
-      `}</style>
-
-      {/* Cuadrilla */}
-      <div className="rh-panel">
-        <div className="rh-panel-head">
-          <div>
-            {editMode ? (
-              <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-                <input className="rh-meta-input" style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 600, fontSize: 18 }} value={cuadrilla.nombre} onChange={(e) => updateCuadrillaMeta("nombre", e.target.value)} />
-                <input className="rh-meta-input" type="date" value={cuadrilla.fecha} onChange={(e) => updateCuadrillaMeta("fecha", e.target.value)} />
-              </div>
-            ) : (
-              <>
-                <div className="rh-panel-title">{cuadrilla.nombre} — categoría</div>
-                <div className="rh-panel-caption">Fecha: {formatFechaLarga(cuadrilla.fecha)}</div>
-              </>
-            )}
-          </div>
-        </div>
-        <table className="rh-table">
-          <thead>
-            <tr>
-              <th>Categoría</th>
-              <th>Turno día total</th>
-              {editMode && <th></th>}
-            </tr>
-          </thead>
-          <tbody>
-            {cuadrilla.rows.map((r, i) => (
-              <tr key={i}>
-                <td>
-                  {editMode ? <input className="rh-input" style={{ textAlign: "left" }} value={r.categoria} onChange={(e) => updateCuadrillaRow(i, "categoria", e.target.value)} /> : r.categoria}
-                </td>
-                <td>
-                  {editMode ? <input className="rh-input" type="number" value={r.total} onChange={(e) => updateCuadrillaRow(i, "total", Number(e.target.value))} /> : r.total}
-                </td>
-                {editMode && (
-                  <td>
-                    <button className="mant-add-fila-btn" style={{ background: "#C0392B" }} onClick={() => deleteCuadrillaRow(i)}>Eliminar</button>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {editMode && (
-          <button className="mv-timer-btn" style={{ marginTop: 12 }} onClick={addCuadrillaRow}>Agregar categoría</button>
-        )}
-      </div>
-
-      {/* Colaboradores activos */}
-      <div className="rh-panel">
-        <div className="rh-panel-head">
-          <div className="rh-panel-title" style={{ fontSize: 23 }}>Colaboradores activos</div>
-        </div>
-        <div style={{ display: "flex", gap: 28, alignItems: "center", flexWrap: "wrap" }}>
-          <div style={{ position: "relative", height: 240, flex: "0 0 240px" }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={72} outerRadius={100} paddingAngle={0.5} stroke="#FFFFFF" strokeWidth={2}>
-                  {pieData.map((_, i) => (
-                    <Cell key={i} fill={PIE_COLORS[i]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div
-              style={{
-                position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)",
-                textAlign: "center", pointerEvents: "none",
-              }}
-            >
-              <div style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: 46, color: "#000000", lineHeight: 1 }}>
-                {totalColaboradores}
-              </div>
-              <div style={{ fontSize: 13, color: "#8492A6", marginTop: 4, textTransform: "uppercase", letterSpacing: 0.4 }}>
-                Colaboradores
-              </div>
-            </div>
-          </div>
-          <div style={{ flex: "1 1 240px", display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 8, background: "#F7F9FC" }}>
-              <span style={{ width: 15, height: 15, borderRadius: 4, background: PIE_COLORS[0], display: "inline-block", flexShrink: 0 }} />
-              <span style={{ flex: 1, fontSize: 16, color: "#52606D", fontWeight: 500 }}>Operativo</span>
-              <span style={{ fontSize: 13, color: "#8492A6" }}>
-                {totalColaboradores ? ((colaboradores.operativo / totalColaboradores) * 100).toFixed(1) : 0}%
-              </span>
-              {editMode ? (
-                <input className="rh-input" style={{ width: 75 }} type="number" value={colaboradores.operativo} onChange={(e) => onSaveColaboradores({ ...colaboradores, operativo: Number(e.target.value) })} />
-              ) : (
-                <span style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: 23, color: "#16202E" }}>{colaboradores.operativo}</span>
-              )}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 8, background: "#F7F9FC" }}>
-              <span style={{ width: 15, height: 15, borderRadius: 4, background: PIE_COLORS[1], display: "inline-block", flexShrink: 0 }} />
-              <span style={{ flex: 1, fontSize: 16, color: "#52606D", fontWeight: 500 }}>Administrativo</span>
-              <span style={{ fontSize: 13, color: "#8492A6" }}>
-                {totalColaboradores ? ((colaboradores.administrativo / totalColaboradores) * 100).toFixed(1) : 0}%
-              </span>
-              {editMode ? (
-                <input className="rh-input" style={{ width: 75 }} type="number" value={colaboradores.administrativo} onChange={(e) => onSaveColaboradores({ ...colaboradores, administrativo: Number(e.target.value) })} />
-              ) : (
-                <span style={{ fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: 23, color: "#16202E" }}>{colaboradores.administrativo}</span>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Plantilla por departamento */}
-      <div className="rh-panel">
-        <div className="rh-panel-head">
-          <div className="rh-panel-title">Plantilla por departamento</div>
-          <div className="rh-panel-caption">Vacantes, reemplazos y avance en proceso</div>
-        </div>
-        <table className="rh-table">
-          <thead>
-            <tr>
-              <th>Categoría</th>
-              <th>Vacante</th>
-              <th>Reemplazo</th>
-              <th>Total</th>
-              <th>En proceso</th>
-            </tr>
-          </thead>
-          <tbody>
-            {departamentos.map((r, i) => (
-              <tr key={i} className={r.resumen ? (r.departamento === "Total" ? "rh-total" : "rh-resumen") : ""}>
-                <td>{r.categoria}</td>
-                <td>
-                  {editMode ? <input className="rh-input" type="number" value={r.vacante ?? ""} onChange={(e) => updateDepRow(i, "vacante", e.target.value === "" ? null : Number(e.target.value))} /> : r.vacante ?? ""}
-                </td>
-                <td>
-                  {editMode ? <input className="rh-input" type="number" value={r.reemplazo ?? ""} onChange={(e) => updateDepRow(i, "reemplazo", e.target.value === "" ? null : Number(e.target.value))} /> : r.reemplazo ?? ""}
-                </td>
-                <td>
-                  {editMode ? <input className="rh-input" type="number" value={r.total ?? ""} onChange={(e) => updateDepRow(i, "total", e.target.value === "" ? null : Number(e.target.value))} /> : r.total ?? ""}
-                </td>
-                <td>
-                  {editMode ? <input className="rh-input" type="number" value={r.enProceso ?? ""} onChange={(e) => updateDepRow(i, "enProceso", e.target.value === "" ? null : Number(e.target.value))} /> : r.enProceso ?? ""}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Rotación y Ausentismo */}
-      <div className="rh-panel">
-        <div className="rh-panel-head">
-          <div className="rh-panel-title">Rotación y ausentismo mensual</div>
-          <div className="rh-panel-caption">Comparativo 2025 vs. 2026</div>
-        </div>
-
-        <div className="rh-kpi-row" style={{ marginBottom: 22 }}>
-          <div className="rh-mes-highlight">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <div className="rh-kpi-label">Rotación — {MESES_RH[mesRotSel]} 2026</div>
-              <select
-                value={mesRotSel}
-                onChange={(e) => setMesRotSel(Number(e.target.value))}
-                style={{ background: "rgba(255,255,255,0.12)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)", borderRadius: 6, fontSize: 11.5, padding: "2px 6px" }}
-              >
-                {MESES_RH.map((mes, i) => (
-                  <option key={mes} value={i} style={{ color: "#000" }}>{mes}</option>
-                ))}
-              </select>
-            </div>
-            <div className="rh-kpi-value">
-              {editMode ? (
-                <input
-                  className="rh-input"
-                  style={{ width: 90, fontSize: 24, color: "#16202E" }}
-                  type="number"
-                  step="0.01"
-                  value={rotacion["2026"][mesRotSel] ?? ""}
-                  onChange={(e) => {
-                    const nuevo = [...rotacion["2026"]];
-                    nuevo[mesRotSel] = Number(e.target.value);
-                    onSaveRotacion({ ...rotacion, "2026": nuevo });
-                  }}
-                />
-              ) : (
-                `${rotacion["2026"][mesRotSel] ?? "—"}%`
-              )}
-            </div>
-            <div style={{ fontSize: 12.5, color: "#9FB0C3", marginTop: 4 }}>
-              {MESES_RH[mesRotSel]} 2025: {rotacion["2025"][mesRotSel]}%
-            </div>
-          </div>
-          <div className="rh-mes-highlight">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <div className="rh-kpi-label">Ausentismo — {MESES_RH[mesAusSel]} 2026</div>
-              <select
-                value={mesAusSel}
-                onChange={(e) => setMesAusSel(Number(e.target.value))}
-                style={{ background: "rgba(255,255,255,0.12)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)", borderRadius: 6, fontSize: 11.5, padding: "2px 6px" }}
-              >
-                {MESES_RH.map((mes, i) => (
-                  <option key={mes} value={i} style={{ color: "#000" }}>{mes}</option>
-                ))}
-              </select>
-            </div>
-            <div className="rh-kpi-value">
-              {editMode ? (
-                <input
-                  className="rh-input"
-                  style={{ width: 90, fontSize: 24, color: "#16202E" }}
-                  type="number"
-                  step="0.01"
-                  value={ausentismo["2026"][mesAusSel] ?? ""}
-                  onChange={(e) => {
-                    const nuevo = [...ausentismo["2026"]];
-                    nuevo[mesAusSel] = Number(e.target.value);
-                    onSaveAusentismo({ ...ausentismo, "2026": nuevo });
-                  }}
-                />
-              ) : (
-                `${ausentismo["2026"][mesAusSel] ?? "—"}%`
-              )}
-            </div>
-            <div style={{ fontSize: 12.5, color: "#9FB0C3", marginTop: 4 }}>
-              {MESES_RH[mesAusSel]} 2025: {ausentismo["2025"][mesAusSel]}%
-            </div>
-          </div>
-        </div>
-
-        <div className="rh-panel-caption" style={{ marginBottom: 6 }}>Rotación (%)</div>
-        <div style={{ height: 260 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={rotacionChartData} margin={{ top: 22, right: 10, bottom: 10, left: -10 }} barCategoryGap="25%" barGap={8}>
-              <CartesianGrid stroke="#EDF1F6" vertical={false} />
-              <XAxis dataKey="mes" tick={{ fill: "#8492A6", fontSize: 12 }} axisLine={{ stroke: "#D8E0EA" }} tickLine={false} />
-              <YAxis tick={{ fill: "#8492A6", fontSize: 12 }} axisLine={false} tickLine={false} unit="%" />
-              <Tooltip />
-              <Bar dataKey="2025" fill="#9FB0C3" radius={[4, 4, 0, 0]} barSize={18}>
-                <LabelList dataKey="2025" content={barLabelPct("#8492A6")} />
-              </Bar>
-              <Bar dataKey="2026" radius={[4, 4, 0, 0]} barSize={18}>
-                <LabelList dataKey="2026" content={barLabelPct("#16202E")} />
-                {rotacionChartData.map((d, i) => (
-                  <Cell key={i} fill={i === mesRotSel ? "#D2691E" : "#2E6FC4"} />
-                ))}
-              </Bar>
-            </ComposedChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className="rh-panel-caption" style={{ margin: "18px 0 6px" }}>Ausentismo (%)</div>
-        <div style={{ height: 260 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={ausentismoChartData} margin={{ top: 22, right: 10, bottom: 10, left: -10 }} barCategoryGap="25%" barGap={8}>
-              <CartesianGrid stroke="#EDF1F6" vertical={false} />
-              <XAxis dataKey="mes" tick={{ fill: "#8492A6", fontSize: 12 }} axisLine={{ stroke: "#D8E0EA" }} tickLine={false} />
-              <YAxis tick={{ fill: "#8492A6", fontSize: 12 }} axisLine={false} tickLine={false} unit="%" />
-              <Tooltip />
-              <Bar dataKey="2025" fill="#9FB0C3" radius={[4, 4, 0, 0]} barSize={18}>
-                <LabelList dataKey="2025" content={barLabelPct("#8492A6")} />
-              </Bar>
-              <Bar dataKey="2026" radius={[4, 4, 0, 0]} barSize={18}>
-                <LabelList dataKey="2026" content={barLabelPct("#16202E")} />
-                {ausentismoChartData.map((d, i) => (
-                  <Cell key={i} fill={i === mesAusSel ? "#D2691E" : "#C0392B"} />
-                ))}
-              </Bar>
-            </ComposedChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+    <div style={{ borderRadius: 18, overflow: "hidden" }}>
+      <iframe
+        ref={marco}
+        title="Reporte diario RH"
+        srcDoc={doc}
+        sandbox="allow-scripts"
+        style={{ display: "block", width: "100%", height: alto, border: 0 }}
+      />
     </div>
   );
 }
@@ -8502,11 +8128,6 @@ function App() {
   const [capricornioRows, saveCapricornioRows, , , resetCapricornioRows] = useSharedData("cominvi-capricornio-v1", DEFAULT_CAPRICORNIO);
   const [mecanicaRocasRows, saveMecanicaRocasRows, , , resetMecanicaRocasRows] = useSharedData("cominvi-mecanica-rocas-v1", DEFAULT_MECANICA_ROCAS);
   const [mecanicaFinalizadas, saveMecanicaFinalizadas] = useSharedData("cominvi-mecanica-finalizadas-v1", []);
-  const [cuadrillaRH, saveCuadrillaRH] = useSharedData("cominvi-cuadrilla-rh-v1", DEFAULT_CUADRILLA_RH);
-  const [colaboradoresActivos, saveColaboradoresActivos] = useSharedData("cominvi-colaboradores-rh-v1", DEFAULT_COLABORADORES_ACTIVOS);
-  const [departamentosRH, saveDepartamentosRH] = useSharedData("cominvi-departamentos-rh-v1", DEFAULT_RH_DEPARTAMENTOS);
-  const [rotacionRH, saveRotacionRH] = useSharedData("cominvi-rotacion-rh-v1", DEFAULT_ROTACION_MENSUAL);
-  const [ausentismoRH, saveAusentismoRH] = useSharedData("cominvi-ausentismo-rh-v1", DEFAULT_AUSENTISMO_MENSUAL);
   const [equiposBL, saveEquiposBL, , , resetEquiposBL] = useSharedData("cominvi-equipos-bl-v1", DEFAULT_EQUIPOS_BL);
   const [segKpis, saveSegKpis, , , resetSegKpis] = useSharedData("cominvi-seg-kpis-v1", DEFAULT_SEGURIDAD_KPIS);
   const [ccrm, saveCcrm, , , resetCcrm] = useSharedData("cominvi-ccrm-v1", DEFAULT_CCRM);
@@ -8659,38 +8280,7 @@ function App() {
       />
     );
   } else if (activeItem.id === "rh") {
-    renderContent = (
-      <>
-      <div style={{ display: "flex", justifyContent: "center", margin: "0 0 18px" }}>
-        <a
-          href="https://claude.ai/artifact/7WwFjB3r3KiL5tykRNAtZ6"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: "inline-flex", alignItems: "center", gap: 10,
-            padding: "12px 26px", borderRadius: 12, background: "#0b2545", color: "#fff",
-            fontWeight: 700, fontSize: 16, textDecoration: "none",
-            boxShadow: "0 6px 16px -8px rgba(11,37,69,.6)",
-          }}
-        >
-          Abrir Reporte diario RH ↗
-        </a>
-      </div>
-      <RHPanel
-        cuadrilla={cuadrillaRH}
-        onSaveCuadrilla={saveCuadrillaRH}
-        colaboradores={colaboradoresActivos}
-        onSaveColaboradores={saveColaboradoresActivos}
-        departamentos={departamentosRH}
-        onSaveDepartamentos={saveDepartamentosRH}
-        rotacion={rotacionRH}
-        onSaveRotacion={saveRotacionRH}
-        ausentismo={ausentismoRH}
-        onSaveAusentismo={saveAusentismoRH}
-        editMode={editMode}
-      />
-      </>
-    );
+    renderContent = <RHTablero />;
   } else if (activeItem.id === "seguridad") {
     renderContent = (
       <SeguridadPanel
