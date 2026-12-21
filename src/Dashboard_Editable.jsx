@@ -6464,9 +6464,16 @@ function AcarreoPorCamionPanel({ rows, otros = [], material, horasTotales, fecha
 // Se muestra solo desde las tarjetas hacia abajo; el encabezado lo pone la agenda.
 // La página vive aparte (src/rh.html) y se aloja en un marco aislado (sin acceso a este tablero).
 // =============================================================================
+// Tarea programada de Claude que lee el artefacto de RH, reconstruye la copia y actualiza este tablero
+// (ver rh-kit/ACTUALIZAR_RH.md). El botón "Actualizar" solo la lanza.
+const RH_TAREA_ID = "trig_01A2LnbDLJwoVSsMiVyPRccp";
+
 function RHTablero() {
   const marco = useRef(null);
   const [alto, setAlto] = useState(1650);
+  const [corte, setCorte] = useState(null); // {c: "AAAA-MM-DD", g: "HH:MM"} que informa la página de RH
+  const [pet, setPet] = useState(null); // {t: "enviando" | "lanzado" | "error", ts, msg}
+  const [estadoRH] = useSharedData("cominvi-rh-estado-v1", null);
   const [doc] = useState(() => {
     try {
       const b64 = ((document.getElementById("rh-src") || {}).textContent || "").trim();
@@ -6480,22 +6487,76 @@ function RHTablero() {
   useEffect(() => {
     const alRecibir = (ev) => {
       if (!marco.current || ev.source !== marco.current.contentWindow) return;
-      const h = ev.data && ev.data.rhAlto;
-      if (typeof h === "number" && h > 200 && h < 20000) setAlto(Math.ceil(h));
+      const m = ev.data || {};
+      if (typeof m.rhAlto === "number" && m.rhAlto > 200 && m.rhAlto < 20000) setAlto(Math.ceil(m.rhAlto));
+      if (typeof m.rhCorte === "string" && m.rhCorte) setCorte({ c: m.rhCorte, g: typeof m.rhGen === "string" ? m.rhGen : "" });
     };
     window.addEventListener("message", alRecibir);
     return () => window.removeEventListener("message", alRecibir);
   }, []);
+
+  const actualizar = async () => {
+    if (pet && pet.t === "enviando") return;
+    setPet({ t: "enviando" });
+    try {
+      const mcp = await window.claude.use("mcp");
+      if (!mcp) throw { code: "sin_mcp" };
+      await mcp.callTool("Claude Code Remote", "fire_trigger", { trigger_id: RH_TAREA_ID });
+      setPet({ t: "lanzado", ts: Date.now() });
+    } catch (e) {
+      const c = e && e.code;
+      let msg = "No se pudo lanzar la actualización. Intenta de nuevo en un momento.";
+      if (c === "sin_mcp" || c === "not_granted" || c === "capability_disabled" || c === "capability_removed") msg = "Desde esta vista no se puede lanzar la actualización. Ábrelo desde tu cuenta de Claude.";
+      else if (c === "server_not_connected" || c === "selection_required") msg = "Falta la conexión «Claude Code Remote» en tu cuenta de Claude.";
+      else if (c === "not_in_manifest" || c === "consent_required" || c === "blocked_by_policy" || c === "approval_required") msg = "No está permitido lanzar la actualización desde aquí.";
+      setPet({ t: "error", msg });
+    }
+  };
+
+  const fmtCorte = (c) => { try { const [y, m, d] = c.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, ""); } catch (e) { return c; } };
+  const hora = (iso) => { try { return new Date(iso).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
+  const terminada = pet && pet.t === "lanzado" && estadoRH && estadoRH.ultima && Date.parse(estadoRH.ultima) > pet.ts;
+  let aviso = null, color = "#52606D";
+  if (pet && pet.t === "enviando") aviso = "Pidiendo la actualización…";
+  else if (pet && pet.t === "error") { aviso = pet.msg; color = "#B3261E"; }
+  else if (terminada && estadoRH.estado === "ok") { aviso = "Actualización terminada. Recarga la página para ver los datos nuevos."; color = "#14996B"; }
+  else if (terminada && estadoRH.estado === "sin_cambios") { aviso = "RH no ha publicado datos nuevos."; }
+  else if (terminada) { aviso = "La actualización no se pudo completar" + (estadoRH.nota ? ": " + estadoRH.nota : "."); color = "#B3261E"; }
+  else if (pet && pet.t === "lanzado") aviso = "Actualización en marcha; tarda unos minutos. Aquí aparecerá el resultado.";
+  else {
+    const partes = [];
+    if (corte) partes.push("Datos de RH: " + fmtCorte(corte.c) + (corte.g ? " · " + corte.g : ""));
+    if (estadoRH && estadoRH.ultima) partes.push("revisado " + hora(estadoRH.ultima));
+    if (estadoRH && estadoRH.estado === "error") { partes.push("la última actualización falló" + (estadoRH.nota ? " (" + estadoRH.nota + ")" : "")); color = "#B3261E"; }
+    else if (estadoRH && estadoRH.nota && /dise/i.test(estadoRH.nota)) { partes.push(estadoRH.nota); color = "#B45309"; }
+    aviso = partes.join(" · ");
+  }
+
   if (!doc) return <div style={{ padding: 24, color: "#52606D" }}>No se pudo cargar el Reporte diario RH.</div>;
   return (
-    <div style={{ borderRadius: 18, overflow: "hidden" }}>
-      <iframe
-        ref={marco}
-        title="Reporte diario RH"
-        srcDoc={doc}
-        sandbox="allow-scripts"
-        style={{ display: "block", width: "100%", height: alto, border: 0 }}
-      />
+    <div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, flexWrap: "wrap", margin: "0 4px 10px" }}>
+        {aviso && <span style={{ fontSize: 13, color }}>{aviso}</span>}
+        {terminada && estadoRH.estado === "ok" && (
+          <button type="button" onClick={() => window.location.reload()}
+            style={{ padding: "6px 14px", borderRadius: 999, border: "1px solid #14996B", background: "#fff", color: "#14996B", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+            Recargar
+          </button>
+        )}
+        <button type="button" onClick={actualizar} disabled={pet && pet.t === "enviando"}
+          style={{ padding: "6px 14px", borderRadius: 999, border: "1px solid #CBD5E1", background: "#fff", color: "#0b2545", fontSize: 13, fontWeight: 600, cursor: pet && pet.t === "enviando" ? "default" : "pointer", opacity: pet && pet.t === "enviando" ? 0.6 : 1 }}>
+          ↻ Actualizar
+        </button>
+      </div>
+      <div style={{ borderRadius: 18, overflow: "hidden" }}>
+        <iframe
+          ref={marco}
+          title="Reporte diario RH"
+          srcDoc={doc}
+          sandbox="allow-scripts"
+          style={{ display: "block", width: "100%", height: alto, border: 0 }}
+        />
+      </div>
     </div>
   );
 }
