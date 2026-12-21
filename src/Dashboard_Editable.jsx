@@ -964,7 +964,6 @@ function CcrmAnillo({ titulo, acum, meta, pctProg }) {
       </svg>
       <div className="ccrm-ring-tit">{titulo}</div>
       <div className="ccrm-ring-dat"><b>{acum}</b> de {meta}</div>
-      <div className="ccrm-ring-prog">Programado al día: {pctProg ?? 0}%</div>
     </div>
   );
 }
