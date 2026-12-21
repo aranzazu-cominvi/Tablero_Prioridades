@@ -1420,10 +1420,8 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
               <div className="sg-cards">
                 <datalist id="sg-tipos">{SG_TIPOS_SUGERIDOS.map((t) => <option key={t} value={t} />)}</datalist>
                 {listaIncs.map(renderInc)}
-            {editMode && (
-              <button type="button" className="sg-add" onClick={addIncidente}>+ Agregar incidente / accidente</button>
-            )}
               </div>
+              <div className="sg-add-fila"><button type="button" className="sg-add" onClick={addIncidente}>+ Agregar incidente / accidente</button></div>
               <div className="sg-sec"><i /><b>Condiciones</b><em>{condiciones.length}</em><i /></div>
               <div className="sg-cards">
             {editMode && condVista.map((c) => (
@@ -1451,10 +1449,8 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
                 </article>
               )
             ))}
-            {editMode && (
-              <button type="button" className="sg-add" onClick={addCond}>+ Agregar condición</button>
-            )}
               </div>
+              <div className="sg-add-fila"><button type="button" className="sg-add" onClick={addCond}>+ Agregar condición</button></div>
             </>
           )}
 
@@ -1725,6 +1721,8 @@ function SgEstilos() {
         .sg-card label { display: flex; flex-direction: column; gap: 4px; }
         .sg-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .sg-add { border: 2px dashed #9AA7B6; background: transparent; color: #52606D; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 18px; cursor: pointer; min-height: 56px; grid-column: 1 / -1; }
+        .sg-add-fila { display: flex; justify-content: center; margin-top: 22px; }
+        .sg-add-fila .sg-add { width: min(560px, 100%); }
         .sg-add:hover { border-color: #1B7F4B; color: #1B7F4B; background: #F4FAF6; }
         .sg-pc { display: flex; flex-direction: column; min-width: 0; }
         .sg-pc > .sg-card { flex: 1; }
