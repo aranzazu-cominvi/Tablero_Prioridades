@@ -1381,7 +1381,7 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
                       </select>
                       <button className="mv-timer-btn" onClick={() => deleteIncidente(i)}>Eliminar</button>
                     </div>
-                    <label><span className="sg-lab">Folio</span><input className="sg-in" placeholder="Folio, ej. INC-2212" value={inc.folio || ""} onChange={(e) => updateIncidente(i, "folio", e.target.value)} /></label>
+                    <input className="sg-in" style={{ fontWeight: 700 }} placeholder="Folio, ej. INC-2212" aria-label="Folio" value={inc.folio || ""} onChange={(e) => updateIncidente(i, "folio", e.target.value)} />
                     <label><span className="sg-lab">Descripción del evento</span><textarea className="sg-in" rows={3} placeholder="Describe qué ocurrió" value={inc.descripcion || ""} onChange={(e) => updateIncidente(i, "descripcion", e.target.value)} /></label>
                     <div className="sg-edit-grid">
                       <label><span className="sg-lab">Ubicación (Xo y nivel)</span><input className="sg-in" placeholder="Ej. Xo 4057 · Nivel 1610" value={inc.ubic || ""} onChange={(e) => updateIncidente(i, "ubic", e.target.value)} /></label>
