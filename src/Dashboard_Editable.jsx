@@ -1338,7 +1338,7 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
                       </select>
                       <button className="mv-timer-btn" onClick={() => deleteIncidente(i)}>Eliminar</button>
                     </div>
-                    <input className="sg-in" style={{ fontWeight: 700 }} placeholder="Folio, ej. INC-2212" aria-label="Folio" value={inc.folio || ""} onChange={(e) => updateIncidente(i, "folio", e.target.value)} />
+                    <label><span className="sg-lab">Título del evento</span><input className="sg-in" placeholder="Ej. Salida de Mina fuera de horario" value={inc.folio || ""} onChange={(e) => updateIncidente(i, "folio", e.target.value)} /></label>
                     <label><span className="sg-lab">Descripción del evento</span><textarea className="sg-in" rows={3} placeholder="Describe qué ocurrió" value={inc.descripcion || ""} onChange={(e) => updateIncidente(i, "descripcion", e.target.value)} /></label>
                     <div className="sg-edit-grid">
                       <label><span className="sg-lab">Ubicación (Xo y nivel)</span><input className="sg-in" placeholder="Ej. Xo 4057 · Nivel 1610" value={inc.ubic || ""} onChange={(e) => updateIncidente(i, "ubic", e.target.value)} /></label>
@@ -1370,7 +1370,7 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
                 <PantallaCompleta className="sg-pc" key={"inc" + i} deshabilitado={editMode}>
                 <article className={"sg-card sg-t-" + claveInc}>
                   <div className="sg-card-top" data-sg="top">
-                    <span className="sg-loc">{inc.folio || "Sin folio"}</span>
+                    <span className="sg-loc">{inc.folio || "Sin título"}</span>
                     <span className={"sg-pill sg-t-" + ti.clave}><i />{ti.label}</span>
                   </div>
                   {inc.ubic ? <div className="sg-loc" data-sg="sub" style={{ fontSize: 20 }}><SgIcono nombre="pin" size={20} />{inc.ubic}</div> : sgPh("sub")}
