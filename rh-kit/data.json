@@ -1,0 +1,316 @@
+{
+ "generado": "09:01",
+ "corte": "2026-12-21",
+ "ayer": "2026-12-20",
+ "activos": {
+  "total": 391,
+  "O": 308,
+  "A": 83,
+  "deps": [
+   [
+    "Operaciones",
+    238,
+    216
+   ],
+   [
+    "Mantenimiento",
+    97,
+    77
+   ],
+   [
+    "Recursos Humanos",
+    21,
+    13
+   ],
+   [
+    "Seguridad",
+    15,
+    2
+   ],
+   [
+    "Calidad",
+    12,
+    0
+   ],
+   [
+    "Almacén",
+    8,
+    0
+   ]
+  ]
+ },
+ "bajas": {
+  "ini": "2026-12-15",
+  "fin": "2026-12-21",
+  "total": 0,
+  "O": 0,
+  "A": 0,
+  "cats": [],
+  "dias": [
+   [
+    "2026-12-15",
+    0
+   ],
+   [
+    "2026-12-16",
+    0
+   ],
+   [
+    "2026-12-17",
+    0
+   ],
+   [
+    "2026-12-18",
+    0
+   ],
+   [
+    "2026-12-19",
+    0
+   ],
+   [
+    "2026-12-20",
+    0
+   ],
+   [
+    "2026-12-21",
+    0
+   ]
+  ]
+ },
+ "crit": [
+  {
+   "k": "JA",
+   "n": "Jumbo anclador",
+   "pueble": 10,
+   "vac": 0,
+   "dia": 3,
+   "noche": 3,
+   "descanso": 4,
+   "disp": 10
+  },
+  {
+   "k": "JL",
+   "n": "Jumbo lineal",
+   "pueble": 12,
+   "vac": 0,
+   "dia": 4,
+   "noche": 4,
+   "descanso": 4,
+   "disp": 12
+  },
+  {
+   "k": "ST",
+   "n": "Scoop Tram",
+   "pueble": 26,
+   "vac": 0,
+   "dia": 9,
+   "noche": 9,
+   "descanso": 8,
+   "disp": 26
+  },
+  {
+   "k": "SI",
+   "n": "Simba",
+   "pueble": 15,
+   "vac": 0,
+   "dia": 5,
+   "noche": 5,
+   "descanso": 5,
+   "disp": 15
+  },
+  {
+   "k": "BP",
+   "n": "Bajo perfil",
+   "pueble": 10,
+   "vac": 0,
+   "dia": 3,
+   "noche": 3,
+   "descanso": 4,
+   "disp": 10
+  }
+ ],
+ "puebleFecha": "19/12/2026",
+ "esperado": {
+  "ayer": {
+   "fecha": "2026-12-20",
+   "plantilla": 391,
+   "vac": 5,
+   "fal": 7,
+   "per": 0,
+   "inc": 4,
+   "total": 375,
+   "sincap": 32,
+   "pend": 31
+  },
+  "hoy": {
+   "fecha": "2026-12-21",
+   "plantilla": 391,
+   "vac": 4,
+   "fal": 0,
+   "per": 0,
+   "inc": 3,
+   "total": 384,
+   "sincap": 176,
+   "pend": 144
+  }
+ },
+ "aus": {
+  "O": {
+   "mes": 3.84,
+   "perdidos": 158,
+   "planeados": 4111,
+   "prev": 3.78,
+   "ytd": 4.24
+  },
+  "A": {
+   "mes": 2.39,
+   "perdidos": 23,
+   "planeados": 964,
+   "prev": 4.07,
+   "ytd": 2.43
+  }
+ },
+ "rot": {
+  "meta": 4,
+  "mes": 2.44,
+  "plantilla": 407,
+  "altas": 2,
+  "bajas": 10,
+  "nocuentan": 3,
+  "O": 2.52,
+  "A": 2.33,
+  "serie": [
+   [
+    2026,
+    1,
+    4.7,
+    21
+   ],
+   [
+    2026,
+    2,
+    3.54,
+    17
+   ],
+   [
+    2026,
+    3,
+    6.9,
+    32
+   ],
+   [
+    2026,
+    4,
+    2.94,
+    14
+   ],
+   [
+    2026,
+    5,
+    3.36,
+    15
+   ],
+   [
+    2026,
+    6,
+    3.97,
+    16
+   ],
+   [
+    2026,
+    7,
+    6.31,
+    28
+   ],
+   [
+    2026,
+    8,
+    4.73,
+    20
+   ],
+   [
+    2026,
+    9,
+    2.88,
+    12
+   ],
+   [
+    2026,
+    10,
+    2.13,
+    9
+   ],
+   [
+    2026,
+    11,
+    1.46,
+    6
+   ],
+   [
+    2026,
+    12,
+    2.44,
+    10
+   ]
+  ]
+ },
+ "rec": {
+  "vacantes": 2,
+  "listos": 0,
+  "proceso": 0,
+  "ind": "14/12/2026",
+  "meta": "2",
+  "rows": [
+   [
+    "Administrativo",
+    "Operador de Raptor",
+    1,
+    0,
+    0
+   ],
+   [
+    "Administrativo",
+    "Operador de Jumbo Anclador",
+    1,
+    0,
+    0
+   ]
+  ],
+  "pendientes": 2
+ },
+ "eventos": [
+  {
+   "id": "brigadadic18",
+   "d": "2026-12-18",
+   "t": "Brigada de emergencia: prevención y combate de incendios",
+   "lugar": "Sala de capacitación",
+   "cat": "Capacitación",
+   "n": 5,
+   "fotos": [
+    "eventos/brigadadic1.jpg",
+    "eventos/brigadadic2.jpg",
+    "eventos/brigadadic3.jpg",
+    "eventos/brigadadic4.jpg",
+    "eventos/brigadadic5.jpg"
+   ]
+  },
+  {
+   "id": "comiterosa",
+   "d": "2026-12-18",
+   "t": "Reunión para la conformación del Comité Rosa",
+   "lugar": "Sala de Pueble",
+   "cat": "Capacitación",
+   "n": 4,
+   "fotos": [
+    "eventos/comiterosa1.jpg",
+    "eventos/comiterosa2.jpg",
+    "eventos/comiterosa3.jpg",
+    "eventos/comiterosa4.jpg"
+   ]
+  }
+ ],
+ "fuente": {
+  "bd": 1797811437722,
+  "snap": 1797811450273
+ }
+}
