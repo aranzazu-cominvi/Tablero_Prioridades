@@ -1168,7 +1168,7 @@ function sgFechaCompleta(iso) {
 function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificaciones, onSaveVerificaciones, incidentes, onSaveIncidentes, notas, onSaveNotas, evidencias, onSaveEvidencias, editMode, calendario, banner }) {
   const [fotoAbierta, setFotoAbierta] = useState(null);
   const principalRef = useRef(null);
-  // En vista, todas las tarjetas (incidentes y condiciones) toman el alto de la más alta para verse del mismo tamaño.
+  // En vista, las tarjetas de una misma fila se estiran al mismo alto (por fila, sin dejar espacio sobrante) y sus secciones se alinean.
   useLayoutEffect(() => {
     const raiz = principalRef.current;
     if (!raiz) return undefined;
@@ -1194,8 +1194,6 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
           if (alto > 0) els.forEach((e) => { e.style.minHeight = alto + "px"; if (e.classList.contains("sg-ph")) e.style.display = "block"; });
         });
       });
-      const alto = Math.max(0, ...lista.map((c) => c.offsetHeight));
-      if (alto > 0) lista.forEach((c) => { c.style.minHeight = alto + "px"; });
     };
     igualar();
     window.addEventListener("resize", igualar);
