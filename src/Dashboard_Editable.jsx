@@ -1421,13 +1421,6 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
               onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setFotoAbierta(null); }}
               className="sg-lightbox" style={{ position: "fixed", inset: 0, zIndex: 100000, background: "rgba(10,16,24,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, cursor: "zoom-out" }}
             >
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); setFotoAbierta(null); }}
-                style={{ position: "absolute", top: 16, left: 16, background: "#fff", color: "#16202E", border: "none", borderRadius: 8, padding: "10px 18px", fontWeight: 700, fontSize: 15, cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.35)" }}
-              >
-                ← Regresar (clic en cualquier parte)
-              </button>
               <img
                 src={fotoAbierta}
                 alt="Fotografía"
