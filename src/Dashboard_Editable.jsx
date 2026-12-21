@@ -9120,7 +9120,6 @@ function App() {
           <div key={activeId} className={`mv-topbar-left ${activeItem.id === "compromisos" ? "centrado" : ""}`}>
             <div className="mv-eyebrow">Punto {activeItem.numero} de {AGENDA.length}</div>
             <div className="mv-big-title">{activeItem.id === "seguridad" ? "Seguridad (REPORTE DIARIO)" : activeItem.titulo}</div>
-            {activeItem.subtitulo && <div className="mv-big-sub">{activeItem.subtitulo}</div>}
           </div>
           {activeItem.id === "seguridad" && <div id="sg-topbar-slot" className="mv-topbar-slot" />}
 
