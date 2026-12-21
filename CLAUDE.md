@@ -51,3 +51,5 @@ Rediseño ejecutivo (clases `sg-*`): encabezado "REPORTE DIARIO DE SEGURIDAD" co
 - Diferencia 104.6 % vs 110.1 % en Extracción.
 
 **Encabezado fusionado de Seguridad:** ya no hay encabezado propio (`SgEncabezado` se eliminó). El módulo superior de la agenda muestra "Seguridad (REPORTE DIARIO)" y el selector de fecha/calendario se dibuja ahí mediante un portal al hueco `#sg-topbar-slot` (si el hueco no existe, el selector se muestra dentro del panel). Ya no se edita `kpis.titulo/subtitulo`. Las tarjetas de incidentes/condiciones están en flex centrado (560 px), se estiran al mismo alto por fila y alinean sus secciones por `data-sg` (placeholders `.sg-ph`); cada tarjeta se abre en grande con `PantallaCompleta` y las fotos con clic.
+
+**Secciones de Seguridad en vista:** solo 3 títulos, según aplique: ACCIDENTES (tipos AP/ACT), INCIDENTES (DE/ALERTA) y CONDICIONES (todas, ordenadas por estado: actividad detenida → requiere atención → controlada → sin estado; el estado se ve en la etiqueta de cada tarjeta). En modo edición hay dos bloques: "Accidentes e incidentes" y "Condiciones". CCRM se muestra en anillos (`CcrmAnillo`) con marca del % programado.

@@ -1287,6 +1287,81 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
   const toneNum = (n, tono) => (n > 0 ? tono : "verde");
   const ORDEN_ESTADOS = ["rojo", "naranja", "verde", "nd"];
   const gruposEstado = ORDEN_ESTADOS.map((clave) => ({ clave, label: SG_ESTADOS[clave], items: condiciones.filter((c) => c.estado.clave === clave) })).filter((g) => g.items.length > 0);
+  const renderInc = (inc, i) => {
+              const ti = SG_TIPOS_INC[inc.tipo] || SG_TIPOS_INC.DE;
+              const claveInc = SG_ESTADOS[inc.estado] ? inc.estado : ti.clave;
+              if (editMode) {
+                return (
+                  <article className={"sg-card sg-t-" + claveInc} key={"inc" + i}>
+                    <div className="sg-card-top">
+                      <select className="sg-in" style={{ width: 250, fontWeight: 700 }} value={inc.tipo} onChange={(e) => updateIncidente(i, "tipo", e.target.value)}>
+                        {Object.keys(SG_TIPOS_INC).map((k) => <option key={k} value={k}>{k} · {SG_TIPOS_INC[k].label}</option>)}
+                      </select>
+                      <button className="mv-timer-btn" onClick={() => deleteIncidente(i)}>Eliminar</button>
+                    </div>
+                    <label><span className="sg-lab">Título del evento</span><input className="sg-in" placeholder="Ej. Salida de Mina fuera de horario" value={inc.folio || ""} onChange={(e) => updateIncidente(i, "folio", e.target.value)} /></label>
+                    <label><span className="sg-lab">Descripción del evento</span><textarea className="sg-in" rows={3} placeholder="Describe qué ocurrió" value={inc.descripcion || ""} onChange={(e) => updateIncidente(i, "descripcion", e.target.value)} /></label>
+                    <div className="sg-edit-grid">
+                      <label><span className="sg-lab">Ubicación (Xo y nivel)</span><input className="sg-in" placeholder="Ej. Xo 4057 · Nivel 1610" value={inc.ubic || ""} onChange={(e) => updateIncidente(i, "ubic", e.target.value)} /></label>
+                      <label><span className="sg-lab">Estado de atención</span>
+                        <select className="sg-in" value={inc.estado || ""} onChange={(e) => updateIncidente(i, "estado", e.target.value)}>
+                          <option value="">Sin indicar</option>
+                          <option value="verde">Controlada</option>
+                          <option value="naranja">Requiere atención</option>
+                          <option value="rojo">Actividad detenida</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label><span className="sg-lab">Acción requerida</span><input className="sg-in" placeholder="Qué se necesita para atenderlo" value={inc.accion || ""} onChange={(e) => updateIncidente(i, "accion", e.target.value)} /></label>
+                    <div className="sg-edit-grid">
+                      <label><span className="sg-lab">Turno</span>
+                        <select className="sg-in" value={inc.turno || ""} onChange={(e) => updateIncidente(i, "turno", e.target.value)}>
+                          <option value="">Turno...</option>
+                          <option value="1er Turno">1er Turno</option>
+                          <option value="2do Turno">2do Turno</option>
+                        </select>
+                      </label>
+                      <label><span className="sg-lab">Fecha</span><input type="date" className="sg-in" value={inc.fecha || ""} onChange={(e) => updateIncidente(i, "fecha", e.target.value)} /></label>
+                    </div>
+                    <SgFotos fotos={inc.fotos} editMode={true} onChange={(v) => updateIncidente(i, "fotos", v)} onAbrir={setFotoAbierta} />
+                  </article>
+                );
+              }
+              return (
+                <PantallaCompleta className="sg-pc" key={"inc" + i} deshabilitado={editMode}>
+                <article className={"sg-card sg-t-" + claveInc}>
+                  <div className="sg-card-top" data-sg="top">
+                    <span className="sg-loc">{inc.folio || "Sin título"}</span>
+                    <span className={"sg-pill sg-t-" + ti.clave}><i />{ti.label}</span>
+                  </div>
+                  {inc.ubic ? <div className="sg-loc" data-sg="sub" style={{ fontSize: 20 }}><SgIcono nombre="pin" size={20} />{inc.ubic}</div> : sgPh("sub")}
+                  <p className="sg-desc" data-sg="desc">{inc.descripcion}</p>
+                  {SG_ESTADOS[inc.estado] ? (
+                    <div data-sg="estado"><div className="sg-lab">Estado de atención</div><span className="sg-pill" style={{ marginTop: 4 }}><i />{SG_ESTADOS[inc.estado]}</span></div>
+                  ) : sgPh("estado")}
+                  {inc.accion ? (
+                    <div className="sg-accion" data-sg="accion">
+                      <SgIcono nombre="tarea" size={22} />
+                      <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{inc.accion}</b></div>
+                    </div>
+                  ) : sgPh("accion")}
+                  {(inc.turno || inc.fecha) ? <div className="sg-lab" data-sg="turno">{[inc.turno, formatFechaLarga(inc.fecha) || inc.fecha].filter(Boolean).join(" · ")}</div> : sgPh("turno")}
+                  <div data-sg="fotos" className={Array.isArray(inc.fotos) && inc.fotos.length ? "" : "sg-ph"}>
+                    <SgFotos fotos={inc.fotos} editMode={false} onChange={() => {}} onAbrir={setFotoAbierta} />
+                  </div>
+                </article>
+                </PantallaCompleta>
+              );
+  };
+  const accidentesLista = listaIncs.map((inc, i) => ({ inc, i })).filter((x) => x.inc.tipo === "ACT" || x.inc.tipo === "AP");
+  const incidentesLista = listaIncs.map((inc, i) => ({ inc, i })).filter((x) => !(x.inc.tipo === "ACT" || x.inc.tipo === "AP"));
+  const condicionesOrdenadas = gruposEstado.flatMap((g) => g.items);
+  const seccionVista = (clave, titulo, n, hijos) => (
+    <div className={"sg-grupo sg-t-" + clave} key={"sec" + titulo}>
+      <div className="sg-grupo-tit"><i /><span><b>{titulo}</b><em>{n}</em></span><i /></div>
+      <div className="sg-cards">{hijos}</div>
+    </div>
+  );
   const vistaCond = (c) => (
     <PantallaCompleta className="sg-pc" key={"cond" + c.i} deshabilitado={editMode}>
     <article className={"sg-card sg-t-" + c.estado.clave}>
@@ -1387,81 +1462,18 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
 
       <div className="sg-main" ref={principalRef}>
         <div>
-          <div className="sg-sec"><i /><b>Incidentes y condiciones del día</b><em>{listaIncs.length + condiciones.length}</em><i /></div>
-          <div className="sg-cards">
-            <datalist id="sg-tipos">{SG_TIPOS_SUGERIDOS.map((t) => <option key={t} value={t} />)}</datalist>
-            {!editMode && listaIncs.length === 0 && (
-              <div className="sg-ok"><SgIcono nombre="check" size={22} />Sin accidentes ni incidentes registrados</div>
-            )}
-            {listaIncs.map((inc, i) => {
-              const ti = SG_TIPOS_INC[inc.tipo] || SG_TIPOS_INC.DE;
-              const claveInc = SG_ESTADOS[inc.estado] ? inc.estado : ti.clave;
-              if (editMode) {
-                return (
-                  <article className={"sg-card sg-t-" + claveInc} key={"inc" + i}>
-                    <div className="sg-card-top">
-                      <select className="sg-in" style={{ width: 250, fontWeight: 700 }} value={inc.tipo} onChange={(e) => updateIncidente(i, "tipo", e.target.value)}>
-                        {Object.keys(SG_TIPOS_INC).map((k) => <option key={k} value={k}>{k} · {SG_TIPOS_INC[k].label}</option>)}
-                      </select>
-                      <button className="mv-timer-btn" onClick={() => deleteIncidente(i)}>Eliminar</button>
-                    </div>
-                    <label><span className="sg-lab">Título del evento</span><input className="sg-in" placeholder="Ej. Salida de Mina fuera de horario" value={inc.folio || ""} onChange={(e) => updateIncidente(i, "folio", e.target.value)} /></label>
-                    <label><span className="sg-lab">Descripción del evento</span><textarea className="sg-in" rows={3} placeholder="Describe qué ocurrió" value={inc.descripcion || ""} onChange={(e) => updateIncidente(i, "descripcion", e.target.value)} /></label>
-                    <div className="sg-edit-grid">
-                      <label><span className="sg-lab">Ubicación (Xo y nivel)</span><input className="sg-in" placeholder="Ej. Xo 4057 · Nivel 1610" value={inc.ubic || ""} onChange={(e) => updateIncidente(i, "ubic", e.target.value)} /></label>
-                      <label><span className="sg-lab">Estado de atención</span>
-                        <select className="sg-in" value={inc.estado || ""} onChange={(e) => updateIncidente(i, "estado", e.target.value)}>
-                          <option value="">Sin indicar</option>
-                          <option value="verde">Controlada</option>
-                          <option value="naranja">Requiere atención</option>
-                          <option value="rojo">Actividad detenida</option>
-                        </select>
-                      </label>
-                    </div>
-                    <label><span className="sg-lab">Acción requerida</span><input className="sg-in" placeholder="Qué se necesita para atenderlo" value={inc.accion || ""} onChange={(e) => updateIncidente(i, "accion", e.target.value)} /></label>
-                    <div className="sg-edit-grid">
-                      <label><span className="sg-lab">Turno</span>
-                        <select className="sg-in" value={inc.turno || ""} onChange={(e) => updateIncidente(i, "turno", e.target.value)}>
-                          <option value="">Turno...</option>
-                          <option value="1er Turno">1er Turno</option>
-                          <option value="2do Turno">2do Turno</option>
-                        </select>
-                      </label>
-                      <label><span className="sg-lab">Fecha</span><input type="date" className="sg-in" value={inc.fecha || ""} onChange={(e) => updateIncidente(i, "fecha", e.target.value)} /></label>
-                    </div>
-                    <SgFotos fotos={inc.fotos} editMode={true} onChange={(v) => updateIncidente(i, "fotos", v)} onAbrir={setFotoAbierta} />
-                  </article>
-                );
-              }
-              return (
-                <PantallaCompleta className="sg-pc" key={"inc" + i} deshabilitado={editMode}>
-                <article className={"sg-card sg-t-" + claveInc}>
-                  <div className="sg-card-top" data-sg="top">
-                    <span className="sg-loc">{inc.folio || "Sin título"}</span>
-                    <span className={"sg-pill sg-t-" + ti.clave}><i />{ti.label}</span>
-                  </div>
-                  {inc.ubic ? <div className="sg-loc" data-sg="sub" style={{ fontSize: 20 }}><SgIcono nombre="pin" size={20} />{inc.ubic}</div> : sgPh("sub")}
-                  <p className="sg-desc" data-sg="desc">{inc.descripcion}</p>
-                  {SG_ESTADOS[inc.estado] ? (
-                    <div data-sg="estado"><div className="sg-lab">Estado de atención</div><span className="sg-pill" style={{ marginTop: 4 }}><i />{SG_ESTADOS[inc.estado]}</span></div>
-                  ) : sgPh("estado")}
-                  {inc.accion ? (
-                    <div className="sg-accion" data-sg="accion">
-                      <SgIcono nombre="tarea" size={22} />
-                      <div><span className="sg-lab" style={{ color: "inherit" }}>Acción requerida</span><b>{inc.accion}</b></div>
-                    </div>
-                  ) : sgPh("accion")}
-                  {(inc.turno || inc.fecha) ? <div className="sg-lab" data-sg="turno">{[inc.turno, formatFechaLarga(inc.fecha) || inc.fecha].filter(Boolean).join(" · ")}</div> : sgPh("turno")}
-                  <div data-sg="fotos" className={Array.isArray(inc.fotos) && inc.fotos.length ? "" : "sg-ph"}>
-                    <SgFotos fotos={inc.fotos} editMode={false} onChange={() => {}} onAbrir={setFotoAbierta} />
-                  </div>
-                </article>
-                </PantallaCompleta>
-              );
-            })}
+          {editMode && (
+            <>
+              <div className="sg-sec"><i /><b>Accidentes e incidentes</b><em>{listaIncs.length}</em><i /></div>
+              <div className="sg-cards">
+                <datalist id="sg-tipos">{SG_TIPOS_SUGERIDOS.map((t) => <option key={t} value={t} />)}</datalist>
+                {listaIncs.map(renderInc)}
             {editMode && (
               <button type="button" className="sg-add" onClick={addIncidente}>+ Agregar incidente / accidente</button>
             )}
+              </div>
+              <div className="sg-sec"><i /><b>Condiciones</b><em>{condiciones.length}</em><i /></div>
+              <div className="sg-cards">
             {editMode && condVista.map((c) => (
               (
                 <article className={"sg-card sg-t-" + c.estado.clave} key={"cond" + c.i}>
@@ -1490,21 +1502,23 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
             {editMode && (
               <button type="button" className="sg-add" onClick={addCond}>+ Agregar condición</button>
             )}
-          </div>
+              </div>
+            </>
+          )}
 
+          {!editMode && listaIncs.length === 0 && (
+            <div className="sg-cards" style={{ marginTop: 38 }}>
+              <div className="sg-ok"><SgIcono nombre="check" size={22} />Sin accidentes ni incidentes registrados</div>
+            </div>
+          )}
+          {!editMode && accidentesLista.length > 0 && seccionVista("rojo", "Accidentes", accidentesLista.length, accidentesLista.map((x) => renderInc(x.inc, x.i)))}
+          {!editMode && incidentesLista.length > 0 && seccionVista("naranja", "Incidentes", incidentesLista.length, incidentesLista.map((x) => renderInc(x.inc, x.i)))}
           {!editMode && condiciones.length === 0 && (
             <div className="sg-cards" style={{ marginTop: 18 }}>
               <div className="sg-ok"><SgIcono nombre="check" size={22} />Sin condiciones inseguras detectadas</div>
             </div>
           )}
-          {!editMode && gruposEstado.map((g) => (
-            <div className={"sg-grupo sg-t-" + g.clave} key={"grupo" + g.clave}>
-              <div className="sg-grupo-tit"><i /><span><b>{g.label}</b><em>{g.items.length}</em></span><i /></div>
-              <div className="sg-cards">
-                {g.items.map((c) => vistaCond(c))}
-              </div>
-            </div>
-          ))}
+          {!editMode && condicionesOrdenadas.length > 0 && seccionVista("nd", "Condiciones", condicionesOrdenadas.length, condicionesOrdenadas.map((c) => vistaCond(c)))}
 
           {fotoAbierta && (
             <div
