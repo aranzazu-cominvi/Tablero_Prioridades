@@ -987,6 +987,31 @@ function ccrmColor(pctAcumulado, pctProgramado) {
   return "#C0392B"; // 6 puntos o más abajo del programado
 }
 
+// Gráfico redondo (anillo) de avance CCRM: acumulado contra meta, con una marca en el % programado al día.
+function CcrmAnillo({ titulo, acum, meta, pctProg }) {
+  const pct = meta ? Math.round((acum / meta) * 100) : 0;
+  const color = ccrmColor(pct, pctProg);
+  const R = 54, C = 2 * Math.PI * R;
+  const lleno = Math.max(0, Math.min(pct, 100)) / 100 * C;
+  const ang = (Math.max(0, Math.min(Number(pctProg) || 0, 100)) / 100) * 2 * Math.PI - Math.PI / 2;
+  const marca = (r) => [70 + r * Math.cos(ang), 70 + r * Math.sin(ang)];
+  const [x1, y1] = marca(R - 11), [x2, y2] = marca(R + 11);
+  return (
+    <div className="ccrm-ring">
+      <svg viewBox="0 0 140 140" width="100%" style={{ maxWidth: 210 }} role="img" aria-label={titulo + ": " + pct + "% de la meta"}>
+        <circle cx="70" cy="70" r={R} fill="none" stroke="#EDF1F6" strokeWidth="14" />
+        <circle cx="70" cy="70" r={R} fill="none" stroke={color} strokeWidth="14" strokeLinecap="round" strokeDasharray={lleno + " " + C} transform="rotate(-90 70 70)" />
+        {pctProg > 0 && <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#16202E" strokeWidth="3" strokeLinecap="round" />}
+        <text x="70" y="76" textAnchor="middle" fontFamily="'Barlow Condensed', sans-serif" fontWeight="700" fontSize="36" fill={color}>{pct}%</text>
+        <text x="70" y="94" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#8492A6" letterSpacing="0.06em">DE LA META</text>
+      </svg>
+      <div className="ccrm-ring-tit">{titulo}</div>
+      <div className="ccrm-ring-dat"><b>{acum}</b> de {meta}</div>
+      <div className="ccrm-ring-prog">Programado al día: {pctProg ?? 0}%</div>
+    </div>
+  );
+}
+
 function tipoIncidenteColor(tipo) {
   if (tipo === "ACT") return "#7B1E14";    // accidente con tiempo perdido
   if (tipo === "AP") return "#C0392B";     // accidente personal
@@ -1578,43 +1603,14 @@ function SgVista({ rit, onSaveRit, kpis, onSaveKpis, ccrm, onSaveCcrm, verificac
         <div className="seg-panel-head">
           <div className="seg-panel-title">CCRM — Acumulado vs. Meta</div>
         </div>
-        <div style={{ display: "flex", gap: 20, marginBottom: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#52606D" }}>
-            <span style={{ width: 12, height: 12, borderRadius: 3, background: "#2E6FC4", display: "inline-block" }} />
-            Acumulado
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#52606D" }}>
-            <span style={{ width: 12, height: 12, borderRadius: 3, background: "#D2691E", display: "inline-block" }} />
-            Meta
-          </div>
+        <div style={{ display: "flex", gap: 20, marginBottom: 14, flexWrap: "wrap", fontSize: 13, color: "#52606D" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: "50%", background: "#1F9254", display: "inline-block" }} />Avance acumulado contra la meta</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 3, height: 14, borderRadius: 2, background: "#16202E", display: "inline-block" }} />Marca: % programado al día</span>
         </div>
-        <div style={{ height: 300 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart
-              data={ccrm.rows.map((r) => ({
-                concepto: r.concepto.replace("Verificaciones de ", "").replace("Total acumulado de proyecto", "Total proyecto"),
-                acum: r.acum,
-                meta: r.meta,
-              }))}
-              margin={{ top: 24, right: 20, bottom: 10, left: 0 }}
-            >
-              <CartesianGrid stroke="#EDF1F6" vertical={false} />
-              <XAxis
-                dataKey="concepto"
-                tick={{ fill: "#334155", fontSize: 13, fontWeight: 600 }}
-                axisLine={{ stroke: "#D8E0EA" }}
-                tickLine={false}
-              />
-              <YAxis tick={{ fill: "#8492A6", fontSize: 12 }} axisLine={false} tickLine={false} />
-              <Tooltip cursor={{ fill: "rgba(46,111,196,0.06)" }} />
-              <Bar dataKey="acum" name="Acumulado" fill="#2E6FC4" radius={[4, 4, 0, 0]} barSize={30}>
-                <LabelList dataKey="acum" content={barLabel("#2E6FC4")} />
-              </Bar>
-              <Bar dataKey="meta" name="Meta" fill="#D2691E" radius={[4, 4, 0, 0]} barSize={30}>
-                <LabelList dataKey="meta" content={barLabel("#D2691E")} />
-              </Bar>
-            </ComposedChart>
-          </ResponsiveContainer>
+        <div className="ccrm-rings">
+          {ccrm.rows.map((r) => (
+            <CcrmAnillo key={r.concepto} titulo={r.concepto.replace("Verificaciones de ", "").replace("Total acumulado de proyecto", "Total proyecto")} acum={r.acum} meta={r.meta} pctProg={r.pctProgramado} />
+          ))}
         </div>
       </div>
 
@@ -1772,6 +1768,12 @@ function SgEstilos() {
         .pc-ov .sg-foto { width: 300px; height: 225px; }
         .pc-ov .pc-body:has(.sg-pc) { display: flex; flex-direction: column; }
         .pc-ov .pc-body:has(.sg-pc) > .pc-zoom { margin: auto 0; }
+        .ccrm-rings { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px; justify-items: center; }
+        .ccrm-ring { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; max-width: 240px; }
+        .ccrm-ring-tit { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; color: #16202E; margin-top: 6px; }
+        .ccrm-ring-dat { font-size: 15px; color: #52606D; margin-top: 2px; }
+        .ccrm-ring-dat b { color: #16202E; font-size: 17px; }
+        .ccrm-ring-prog { font-size: 12.5px; color: #8492A6; margin-top: 2px; }
         .sg-ph { display: none; }
         .sg-card > [data-sg="fotos"] { margin-top: auto; }
         .sg-fotos { margin-top: auto; border-top: 1px dashed #D5DDE6; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
