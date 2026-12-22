@@ -1,16 +1,16 @@
 {
- "generado": "09:01",
- "corte": "2026-12-21",
- "ayer": "2026-12-20",
+ "generado": "13:34",
+ "corte": "2026-12-22",
+ "ayer": "2026-12-21",
  "activos": {
-  "total": 391,
-  "O": 308,
+  "total": 390,
+  "O": 307,
   "A": 83,
   "deps": [
    [
     "Operaciones",
-    238,
-    216
+    237,
+    215
    ],
    [
     "Mantenimiento",
@@ -40,17 +40,18 @@
   ]
  },
  "bajas": {
-  "ini": "2026-12-15",
-  "fin": "2026-12-21",
-  "total": 0,
-  "O": 0,
+  "ini": "2026-12-16",
+  "fin": "2026-12-22",
+  "total": 1,
+  "O": 1,
   "A": 0,
-  "cats": [],
-  "dias": [
+  "cats": [
    [
-    "2026-12-15",
-    0
-   ],
+    "Ayudante de Operador Minero Continuo",
+    1
+   ]
+  ],
+  "dias": [
    [
     "2026-12-16",
     0
@@ -73,6 +74,10 @@
    ],
    [
     "2026-12-21",
+    1
+   ],
+   [
+    "2026-12-22",
     0
    ]
   ]
@@ -132,26 +137,26 @@
  "puebleFecha": "19/12/2026",
  "esperado": {
   "ayer": {
-   "fecha": "2026-12-20",
-   "plantilla": 391,
-   "vac": 5,
-   "fal": 7,
+   "fecha": "2026-12-21",
+   "plantilla": 390,
+   "vac": 4,
+   "fal": 3,
    "per": 0,
-   "inc": 4,
-   "total": 375,
-   "sincap": 32,
-   "pend": 31
+   "inc": 5,
+   "total": 378,
+   "sincap": 1,
+   "pend": 0
   },
   "hoy": {
-   "fecha": "2026-12-21",
-   "plantilla": 391,
-   "vac": 4,
-   "fal": 0,
+   "fecha": "2026-12-22",
+   "plantilla": 390,
+   "vac": 5,
+   "fal": 1,
    "per": 0,
-   "inc": 3,
-   "total": 384,
-   "sincap": 176,
-   "pend": 144
+   "inc": 4,
+   "total": 380,
+   "sincap": 116,
+   "pend": 115
   }
  },
  "aus": {
@@ -176,7 +181,7 @@
   "plantilla": 407,
   "altas": 2,
   "bajas": 10,
-  "nocuentan": 3,
+  "nocuentan": 4,
   "O": 2.52,
   "A": 2.33,
   "serie": [
@@ -310,7 +315,7 @@
   }
  ],
  "fuente": {
-  "bd": 1797811437722,
-  "snap": 1797811450273
+  "bd": 1797897777223,
+  "snap": 1797962603723
  }
 }

@@ -23,7 +23,9 @@ Todo en español: mensajes y commits.
    Lee `CLAUDE.md` y este documento.
 2. **Leer los datos de RH.** El objeto `DATA` solo existe dentro del `index.html` compilado de RH (minificado).
    - `read_file` (slug de RH, `path` = `index.html`, sin límite) o `read_artifact`: la respuesta trae `total_lines`; el `DATA`
-     está en las últimas ~15 "líneas" (de 4 KiB). Busca el literal que empieza en `{generado:` y llega hasta `fuente:{...}}`.
+     está justo antes del bloque de licencias que cierra el script (el archivo termina con muchas líneas de comentarios de licencias de lucide);
+     el 22/12/2026 estaba hacia las "líneas" 88–104 de 334 (sondea con `offset`/`limit` pequeños). Busca `l1={generado:` (o el literal que empieza en `{generado:`)
+     y llega hasta `fuente:{...}}`. Los acentos vienen como `\xE9` (JavaScript): conviértelos (`\xE9` = é, `\xF3` = ó, etc.).
      Las llaves de propiedad NO están minificadas (`activos`, `bajas`, `crit`, `puebleFecha`, `esperado`, `aus`, `rot`, `rec`, `eventos`, `corte`, `generado`).
    - Si RH agregó un archivo `data.json` a su artefacto (revisa con `read_artifact`, campo `content_files`), léelo y úsalo tal cual: es mejor.
    - Copia los valores SIN redondear ni reinterpretar. No inventes campos ni cifras. El logotipo (cadena base64 enorme) no se necesita.
