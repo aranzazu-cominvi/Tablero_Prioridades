@@ -3074,9 +3074,12 @@ function parsePresentacionExcel(buffer) {
   const dA = raw(des, "D" + rA), dB = raw(des, "D" + rB);
   const superiorEsDisparo = dA instanceof Date && dB instanceof Date ? dA.getTime() < dB.getTime() : false;
   // Filas de un bloque: desde 3 filas bajo la fecha hasta la fila de totales (sin número de línea ni obra).
+  // El inicio se ubica por el encabezado "NO." (así se pueden agregar líneas arriba) y el bloque admite hasta 30 filas.
   const filasBloque = (rFecha) => {
     const out = [];
-    for (let r = rFecha + 3; r < rFecha + 3 + 20; r++) {
+    let r0 = rFecha + 3;
+    for (let r = rFecha + 1; r <= rFecha + 6; r++) if (norm(txt(des, "B" + r)) === "no." || norm(txt(des, "P" + r)) === "no.") { r0 = r + 1; break; }
+    for (let r = r0; r < r0 + 30; r++) {
       const hayNum = typeof raw(des, "B" + r) === "number" || typeof raw(des, "P" + r) === "number";
       if (!hayNum && !txt(des, "C" + r) && !txt(des, "Q" + r)) break;
       out.push(r);
