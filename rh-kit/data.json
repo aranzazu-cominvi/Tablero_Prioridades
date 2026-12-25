@@ -1,7 +1,7 @@
 {
  "generado": "06:12",
- "corte": "2026-12-24",
- "ayer": "2026-12-22",
+ "corte": "2026-12-25",
+ "ayer": "2026-12-23",
  "activos": {
   "total": 388,
   "O": 305,
@@ -40,8 +40,8 @@
   ]
  },
  "bajas": {
-  "ini": "2026-12-18",
-  "fin": "2026-12-24",
+  "ini": "2026-12-19",
+  "fin": "2026-12-25",
   "total": 2,
   "O": 2,
   "A": 0,
@@ -56,10 +56,6 @@
    ]
   ],
   "dias": [
-   [
-    "2026-12-18",
-    0
-   ],
    [
     "2026-12-19",
     0
@@ -83,6 +79,10 @@
    [
     "2026-12-24",
     1
+   ],
+   [
+    "2026-12-25",
+    0
    ]
   ]
  },
@@ -142,22 +142,22 @@
  "esperado": {
   "pendiente": true,
   "plantilla": 388,
-  "fecha": "2026-12-24"
+  "fecha": "2026-12-25"
  },
  "aus": {
   "O": {
-   "mes": 3.84,
-   "perdidos": 158,
-   "planeados": 4111,
-   "prev": 3.78,
-   "ytd": 4.24
+   "mes": 3.85,
+   "perdidos": 185,
+   "planeados": 4809,
+   "prev": 3.76,
+   "ytd": 4.16
   },
   "A": {
-   "mes": 2.39,
-   "perdidos": 23,
-   "planeados": 964,
-   "prev": 4.07,
-   "ytd": 2.43
+   "mes": 2.48,
+   "perdidos": 28,
+   "planeados": 1128,
+   "prev": 4.06,
+   "ytd": 2.46
   }
  },
  "rot": {
@@ -270,6 +270,22 @@
  },
  "eventos": [
   {
+   "id": "cenanavidad",
+   "d": "2026-12-24",
+   "t": "Cena navideña",
+   "lugar": "Cabrestante y María Elena",
+   "cat": "Celebración",
+   "n": 5,
+   "fotos": [
+    "eventos/cenanavida1.jpg",
+    "eventos/cenanavida2.jpg",
+    "eventos/cenanavida3.jpg",
+    "eventos/cenanavida4.jpg",
+    "eventos/cenanavida5.jpg"
+   ],
+   "cover": "eventos/cenanavida1.jpg"
+  },
+  {
    "id": "brigadadic18",
    "d": "2026-12-18",
    "t": "Brigada de emergencia: prevención y combate de incendios",
@@ -283,24 +299,10 @@
     "eventos/brigadadic4.jpg",
     "eventos/brigadadic5.jpg"
    ]
-  },
-  {
-   "id": "comiterosa",
-   "d": "2026-12-18",
-   "t": "Reunión para la conformación del Comité Rosa",
-   "lugar": "Sala de Pueble",
-   "cat": "Capacitación",
-   "n": 4,
-   "fotos": [
-    "eventos/comiterosa1.jpg",
-    "eventos/comiterosa2.jpg",
-    "eventos/comiterosa3.jpg",
-    "eventos/comiterosa4.jpg"
-   ]
   }
  ],
  "fuente": {
-  "bd": 1798048996689,
+  "bd": 1798154381778,
   "snap": 1798070550623
  }
 }
