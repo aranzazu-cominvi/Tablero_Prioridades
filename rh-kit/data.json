@@ -1,7 +1,7 @@
 {
- "generado": "06:12",
- "corte": "2026-12-25",
- "ayer": "2026-12-23",
+ "generado": "06:13",
+ "corte": "2026-12-26",
+ "ayer": "2026-12-24",
  "activos": {
   "total": 388,
   "O": 305,
@@ -40,8 +40,8 @@
   ]
  },
  "bajas": {
-  "ini": "2026-12-19",
-  "fin": "2026-12-25",
+  "ini": "2026-12-20",
+  "fin": "2026-12-26",
   "total": 2,
   "O": 2,
   "A": 0,
@@ -56,10 +56,6 @@
    ]
   ],
   "dias": [
-   [
-    "2026-12-19",
-    0
-   ],
    [
     "2026-12-20",
     0
@@ -82,6 +78,10 @@
    ],
    [
     "2026-12-25",
+    0
+   ],
+   [
+    "2026-12-26",
     0
    ]
   ]
@@ -111,11 +111,11 @@
    "k": "ST",
    "n": "Scoop Tram",
    "pueble": 26,
-   "vac": 0,
+   "vac": 1,
    "dia": 9,
-   "noche": 9,
+   "noche": 8,
    "descanso": 8,
-   "disp": 26
+   "disp": 25
   },
   {
    "k": "SI",
@@ -142,28 +142,28 @@
  "esperado": {
   "pendiente": true,
   "plantilla": 388,
-  "fecha": "2026-12-25"
+  "fecha": "2026-12-26"
  },
  "aus": {
   "O": {
-   "mes": 3.85,
-   "perdidos": 185,
-   "planeados": 4809,
+   "mes": 4.14,
+   "perdidos": 207,
+   "planeados": 5006,
    "prev": 3.76,
-   "ytd": 4.16
+   "ytd": 4.18
   },
   "A": {
-   "mes": 2.48,
-   "perdidos": 28,
-   "planeados": 1128,
+   "mes": 2.56,
+   "perdidos": 30,
+   "planeados": 1172,
    "prev": 4.06,
-   "ytd": 2.46
+   "ytd": 2.47
   }
  },
  "rot": {
   "meta": 4,
-  "mes": 2.69,
-  "plantilla": 407,
+  "mes": 2.72,
+  "plantilla": 402,
   "altas": 2,
   "bajas": 11,
   "nocuentan": 4,
@@ -239,13 +239,13 @@
    [
     2026,
     12,
-    2.69,
+    2.72,
     11
    ]
   ]
  },
  "rec": {
-  "vacantes": 2,
+  "vacantes": 3,
   "listos": 0,
   "proceso": 0,
   "ind": "04/01/2027",
@@ -261,12 +261,12 @@
    [
     "Administrativo",
     "Operador de Jumbo Anclador",
-    1,
+    2,
     0,
     0
    ]
   ],
-  "pendientes": 2
+  "pendientes": 3
  },
  "eventos": [
   {
@@ -275,13 +275,15 @@
    "t": "Cena navideña",
    "lugar": "Cabrestante y María Elena",
    "cat": "Celebración",
-   "n": 5,
+   "n": 7,
    "fotos": [
     "eventos/cenanavida1.jpg",
     "eventos/cenanavida2.jpg",
     "eventos/cenanavida3.jpg",
     "eventos/cenanavida4.jpg",
-    "eventos/cenanavida5.jpg"
+    "eventos/cenanavida5.jpg",
+    "eventos/cenanavida6.jpg",
+    "eventos/cenanavida7.jpg"
    ],
    "cover": "eventos/cenanavida1.jpg"
   },
@@ -302,7 +304,7 @@
   }
  ],
  "fuente": {
-  "bd": 1798154381778,
-  "snap": 1798070550623
+  "bd": 1798243358182,
+  "snap": 1798243361786
  }
 }
