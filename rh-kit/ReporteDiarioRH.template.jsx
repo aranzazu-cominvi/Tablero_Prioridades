@@ -358,7 +358,7 @@ function Rotacion({ d }) {
   const cur = r.serie[r.serie.length - 1];
   return (
     <Card i={5} className="lg:col-span-5">
-      <Head icon={TrendingDown} tint={C.navy} title="Rotación del mes" sub="Meta < 4 %" />
+      <Head icon={TrendingDown} tint={C.navy} title="Rotación del mes" sub={`${MES[r.m - 1]} ${r.y} · ${r.curso ? "en curso" : "cierre"} · meta < 4 %`} />
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <Num value={r.mes} decimals={2} suffix=" %" className="kpi" />
         <div className="text-right text-[13px] text-ink3 leading-relaxed">

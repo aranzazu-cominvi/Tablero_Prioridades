@@ -1,16 +1,16 @@
 {
- "generado": "06:13",
- "corte": "2026-12-26",
- "ayer": "2026-12-24",
+ "generado": "06:37",
+ "corte": "2026-12-27",
+ "ayer": "2026-12-25",
  "activos": {
-  "total": 388,
-  "O": 305,
+  "total": 387,
+  "O": 304,
   "A": 83,
   "deps": [
    [
     "Operaciones",
-    235,
-    213
+    234,
+    212
    ],
    [
     "Mantenimiento",
@@ -40,10 +40,10 @@
   ]
  },
  "bajas": {
-  "ini": "2026-12-20",
-  "fin": "2026-12-26",
-  "total": 2,
-  "O": 2,
+  "ini": "2026-12-21",
+  "fin": "2026-12-27",
+  "total": 3,
+  "O": 3,
   "A": 0,
   "cats": [
    [
@@ -53,20 +53,20 @@
    [
     "Operador de Jumbo Anclador",
     1
+   ],
+   [
+    "Perforista Maquina de Pierna",
+    1
    ]
   ],
   "dias": [
-   [
-    "2026-12-20",
-    0
-   ],
    [
     "2026-12-21",
     1
    ],
    [
     "2026-12-22",
-    0
+    1
    ],
    [
     "2026-12-23",
@@ -83,6 +83,10 @@
    [
     "2026-12-26",
     0
+   ],
+   [
+    "2026-12-27",
+    0
    ]
   ]
  },
@@ -90,12 +94,12 @@
   {
    "k": "JA",
    "n": "Jumbo anclador",
-   "pueble": 10,
+   "pueble": 9,
    "vac": 0,
-   "dia": 3,
+   "dia": 2,
    "noche": 3,
    "descanso": 4,
-   "disp": 10
+   "disp": 9
   },
   {
    "k": "JL",
@@ -138,36 +142,36 @@
    "disp": 10
   }
  ],
- "puebleFecha": "19/12/2026",
+ "puebleFecha": "26/12/2026",
  "esperado": {
   "pendiente": true,
-  "plantilla": 388,
-  "fecha": "2026-12-26"
+  "plantilla": 387,
+  "fecha": "2026-12-27"
  },
  "aus": {
   "O": {
-   "mes": 4.14,
+   "mes": 4.01,
    "perdidos": 207,
-   "planeados": 5006,
+   "planeados": 5157,
    "prev": 3.76,
-   "ytd": 4.18
+   "ytd": 4.17
   },
   "A": {
    "mes": 2.56,
-   "perdidos": 30,
-   "planeados": 1172,
+   "perdidos": 31,
+   "planeados": 1209,
    "prev": 4.06,
    "ytd": 2.47
   }
  },
  "rot": {
   "meta": 4,
-  "mes": 2.72,
+  "mes": 2.97,
   "plantilla": 402,
   "altas": 2,
-  "bajas": 11,
+  "bajas": 12,
   "nocuentan": 4,
-  "O": 2.83,
+  "O": 3.14,
   "A": 2.33,
   "serie": [
    [
@@ -239,10 +243,13 @@
    [
     2026,
     12,
-    2.72,
-    11
+    2.97,
+    12
    ]
-  ]
+  ],
+  "y": 2026,
+  "m": 12,
+  "curso": true
  },
  "rec": {
   "vacantes": 3,
@@ -304,7 +311,7 @@
   }
  ],
  "fuente": {
-  "bd": 1798243358182,
-  "snap": 1798243361786
+  "bd": 1798329782964,
+  "snap": 1798329793738
  }
 }
