@@ -7171,14 +7171,21 @@ function diasDesdeParo(iso) {
 }
 
 // Tabla de equipos fuera de servicio: una familia a la vez, con carrusel infinito (flechas ▲ ▼, teclado y lista lateral)
-function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, economicoOptionsPorFamilia, incidencias, onSaveIncidencias, catalogo, sinAgregar }) {
+function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, economicoOptionsPorFamilia, incidencias, onSaveIncidencias, catalogo, sinAgregar, familiaSel, onFamilia, ladoExtra }) {
   const cat = catalogo || FLOTA_CATALOGO;
   const etqDe = (fam) => { const en = entradaFlota(fam, cat); return (en && en.etq) || {}; };
   const fams = [];
+  // Con "soloLista" (p. ej. Operadores filtrados por cuadrilla) las filas de equipos que no están en la lista se ocultan (siguen guardadas)
+  const oculta = (r) => {
+    const en = entradaFlota(r.familia, cat);
+    if (!en || !en.soloLista) return false;
+    const e = (r.economico || "").trim().toUpperCase();
+    return !!e && !en.equipos.some((x) => x.toUpperCase() === e);
+  };
   rows.forEach((r, i) => {
     let f = fams.find((x) => x.familia === r.familia);
     if (!f) { f = { familia: r.familia, idx: [] }; fams.push(f); }
-    f.idx.push(i);
+    if (!oculta(r)) f.idx.push(i);
   });
   const n = fams.length;
   const [st, setSt] = useState({ cur: 0, prev: null, dir: 1, k: 0 });
@@ -7221,6 +7228,16 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
   }, []);
 
 
+  // La familia mostrada sigue a la selección externa (p. ej. las pestañas de la gráfica de disponibilidad) y la avisa al cambiar
+  useEffect(() => {
+    if (!familiaSel) return;
+    const i = fams.findIndex((f) => f.familia === familiaSel);
+    if (i >= 0 && i !== cur) go(0, i);
+  }, [familiaSel]);
+  useEffect(() => {
+    if (onFamilia && fams[cur] && fams[cur].familia !== familiaSel) onFamilia(fams[cur].familia);
+  }, [cur]);
+
   if (n === 0) return <div style={{ padding: 24, color: "#8492A6" }}>Sin familias registradas.</div>;
 
   const fsDe = (f) => contarEconomicosFamilia(rows, f.familia, cat);
@@ -7251,7 +7268,7 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
           ) : (
             r.economico ? (
               <span className={"mc-eco" + (flotaDeFamilia(r.familia, cat) && !flotaDeFamilia(r.familia, cat).some((x) => x.toUpperCase() === r.economico.trim().toUpperCase()) ? " fuera" : "")}
-                title={flotaDeFamilia(r.familia, cat) && !flotaDeFamilia(r.familia, cat).some((x) => x.toUpperCase() === r.economico.trim().toUpperCase()) ? "No está en la lista de esta familia; no cuenta en los totales" : undefined}>{r.economico}</span>
+                title={flotaDeFamilia(r.familia, cat) && !flotaDeFamilia(r.familia, cat).some((x) => x.toUpperCase() === r.economico.trim().toUpperCase()) ? "No está en la lista de esta familia; no cuenta en los totales" : undefined}>{r.economico}{(() => { const cu = (entradaFlota(r.familia, cat) || {}).cuadrillas; return cu && cu[r.economico] ? <em className="mc-cu">C{cu[r.economico]}</em> : null; })()}</span>
             ) : null
           )}
         </div>
@@ -7321,7 +7338,7 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
   const renderCard = (fi, ghost) => {
     const f = fams[fi];
     if (!f) return null;
-    const first = rows[f.idx[0]];
+    const first = rows.find((r) => r.familia === f.familia);
     const fs = fsDe(f);
     const disp = Number(first.disp) || 0;
     const tot = disp + fs;
@@ -7334,6 +7351,7 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
       <div className={"mc-card" + (etq.nombres ? " mc-nom" : "")}>
         <div className="mc-side">
           <div className="mc-fam" style={{ fontSize: (() => { const L = Math.max(...String(f.familia).split(" ").map((w) => w.length)); return L >= 10 ? "2.2em" : L >= 8 ? "2.6em" : "3em"; })() }}>{f.familia}</div>
+          {ladoExtra && ladoExtra(f.familia, edit)}
           <div className="mc-kpis">
             <div className="mc-kpi ok">
               <b>
@@ -7479,18 +7497,23 @@ function fmtPctDisp(v, dec) {
   return t.replace(".", ",").replace(/,0$/, "") + " %";
 }
 
-function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
+function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta, grupo: grupoSel, onGrupo, cuadrilla, onCuadrilla }) {
   const hoy = new Date();
   const hoyK = dispKey(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
   const [marks, saveMarks, , status] = useSharedData("cominvi-capricornio-disp-v1", {});
   const [mes, setMes] = useState({ y: hoy.getFullYear(), m: hoy.getMonth() });
-  const [gi, setGi] = useState(0);
+  const [giLocal, setGiLocal] = useState(0);
   const [hov, setHov] = useState(null);
   const [aviso, setAviso] = useState("");
   const [ancho, setAncho] = useState(900);
   const grafRef = useRef(null);
-  const grupo = catalogo[Math.min(gi, catalogo.length - 1)];
+  const giSel = grupoSel ? catalogo.findIndex((g) => g.nombre === grupoSel) : -1;
+  const gi = giSel >= 0 ? giSel : Math.min(giLocal, catalogo.length - 1);
+  const setGi = (i) => { setGiLocal(i); if (onGrupo) onGrupo(catalogo[i].nombre); };
+  const grupo = catalogo[gi];
   const unidades = grupo.equipos;
+  const hayCuadrillas = !!(grupo.etq && grupo.etq.nombres && onCuadrilla);
+  const cuMap = grupo.cuadrillas || {};
   const nombres = !!(grupo.etq && grupo.etq.nombres);
   const fs = (u, k) => !!(marks && marks[u] && marks[u][k] === 1);
 
@@ -7546,14 +7569,14 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
     if (d > ult) return { d, pct: null, fs: [] };
     const k = dispKey(mes.y, mes.m, d);
     const lista = unidades.filter((u) => fs(u, k));
-    return { d, pct: ((unidades.length - lista.length) / unidades.length) * 100, fs: lista };
+    return { d, pct: unidades.length ? ((unidades.length - lista.length) / unidades.length) * 100 : null, fs: lista };
   });
   const porUnidad = unidades.map((u) => {
     let n = 0;
     for (let d = 1; d <= ult; d++) if (fs(u, dispKey(mes.y, mes.m, d))) n++;
     return { u, n, pct: ult ? ((ult - n) / ult) * 100 : null };
   });
-  const dispMes = ult ? porDia.slice(0, ult).reduce((a, x) => a + x.pct, 0) / ult : null;
+  const dispMes = ult && unidades.length ? porDia.slice(0, ult).reduce((a, x) => a + x.pct, 0) / ult : null;
   const diasEq = porUnidad.reduce((a, x) => a + x.n, 0);
   const peor = porUnidad.reduce((a, x) => (x.n > (a ? a.n : 0) ? x : a), null);
 
@@ -7638,6 +7661,8 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
         .dm-c.ed { cursor: pointer; }
         .dm-c.ed:hover { filter: brightness(.92); transform: scale(1.12); }
         .dm-nota { margin-top: .8em; font-size: .85em; color: #8492A6; }
+        .dm-cu { font-style: normal; font-size: .72em; margin-left: .5em; padding: .1em .45em; border-radius: 1em; background: #EEF2F7; color: #52606D; }
+        .dm-vacio { padding: 2.5em 1em; text-align: center; color: #8492A6; border: 1px dashed #D5DEEA; border-radius: .9em; margin-bottom: 1em; }
       `}</style>
 
       <div className="dm-top">
@@ -7648,6 +7673,7 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
               {catalogo.map((g, i) => <button key={g.nombre} className={i === gi ? "on" : ""} onClick={() => setGi(i)}>{g.nombre}</button>)}
             </div>
           )}
+          {hayCuadrillas && <CuadrillaPills claro value={cuadrilla} onChange={onCuadrilla} />}
           <div className="dm-mes">
             <button onClick={() => moverMes(-1)} title="Mes anterior">◀</button>
             <b>{mesTxt}</b>
@@ -7656,13 +7682,14 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
         </div>
       </div>
 
-      <div className="dm-kpis">
+      {unidades.length === 0 && <div className="dm-vacio">No hay {grupo.nombre === "Operadores" ? "operadores" : "equipos"} en esta selección.{editMode ? " Asígnalos con «Administrar operadores» en el módulo de arriba." : ""}</div>}
+      <div className="dm-kpis" style={unidades.length === 0 ? { display: "none" } : undefined}>
         <div className="dm-kpi"><b>{fmtPctDisp(dispMes, true)}</b><span>Disponibilidad del mes · {grupo.nombre}{ult && ult < nd ? " (al día " + ult + ")" : ""}</span></div>
         <div className="dm-kpi"><b>{diasEq}</b><span>{nombres ? "Días-operador no disponibles" : "Días-equipo fuera de servicio"}</span></div>
         <div className="dm-kpi"><b>{peor ? peor.u : "—"}</b><span>{peor ? "Más afectado: " + peor.n + (peor.n === 1 ? " día" : " días") + " (" + fmtPctDisp(peor.pct) + " disponible)" : "Sin días fuera de servicio"}</span></div>
       </div>
 
-      <div className="dm-graf" ref={grafRef} onMouseLeave={() => setHov(null)}>
+      <div className="dm-graf" ref={grafRef} onMouseLeave={() => setHov(null)} style={unidades.length === 0 ? { display: "none" } : undefined}>
         <svg viewBox={"0 0 " + ancho + " " + H} preserveAspectRatio="none" onMouseMove={onMove} role="img" aria-label={"Disponibilidad diaria de " + grupo.nombre + " en " + mesTxt}>
           {ticks.map((v) => (
             <g key={v}>
@@ -7692,13 +7719,13 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
         )}
       </div>
 
-      <div className="dm-leg">
+      <div className="dm-leg" style={unidades.length === 0 ? { display: "none" } : undefined}>
         <span><i style={{ background: "#E3F2EA" }} />{nombres ? "Disponible" : "Disponible"}</span>
         <span><i style={{ background: "#C0392B" }} />{nombres ? "No disponible" : "Fuera de servicio"} ✕</span>
         <span><i style={{ background: "#F3F5F9", border: "1px solid #E1E8F1" }} />Día que aún no llega</span>
       </div>
 
-      <div className="dm-scroll">
+      <div className="dm-scroll" style={unidades.length === 0 ? { display: "none" } : undefined}>
         <div className="dm-mx" style={{ gridTemplateColumns: colTpl }}>
           <div className="dm-h" style={{ textAlign: "left" }}>{nombres ? "Operador" : "Equipo"}</div>
           {dias.map((d) => {
@@ -7708,7 +7735,7 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
           <div className="dm-h" style={{ textAlign: "right" }}>% mes</div>
           {porUnidad.map((x) => (
             <React.Fragment key={x.u}>
-              <div className="dm-u" title={x.u}>{x.u}</div>
+              <div className="dm-u" title={x.u}>{x.u}{cuMap[x.u] ? <em className="dm-cu">C{cuMap[x.u]}</em> : null}</div>
               {dias.map((d) => {
                 const k = dispKey(mes.y, mes.m, d);
                 const futuro = d > ult;
@@ -7725,12 +7752,153 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
         </div>
       </div>
       {editMode && aviso && <div className="dm-nota" style={{ color: "#A8620B", fontWeight: 600 }}>{aviso}</div>}
-      {editMode && !aviso && <div className="dm-nota">Haz clic en la celda de hoy para marcar un equipo como no disponible: se abre el recuadro para agregarlo a la tabla. Los días se marcan solos desde la fecha de paro. En días anteriores el clic solo corrige la celda (✕ ↔ disponible).</div>}
     </div>
   );
 }
 
-function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia, catalogo, claveIncidencias, renderGrafica, sinAgregar }) {
+// ---- Capricornio: lista de operadores por cuadrilla (1, 2, 3) y panel completo ----
+const OPERADORES_CAPRI_INICIAL = FLOTA_CAPRI.find((g) => g.etq && g.etq.nombres).equipos.map((n) => ({ nombre: n, cuadrilla: null }));
+const normNombreOp = (t) => String(t || "").replace(/\s+/g, " ").trim().toUpperCase();
+
+function CuadrillaPills({ value, onChange, claro }) {
+  const opts = [[0, "Todas"], [1, "Cuadrilla 1"], [2, "Cuadrilla 2"], [3, "Cuadrilla 3"]];
+  return (
+    <div className={"cu-pills" + (claro ? " claro" : "")}>
+      {opts.map(([v, t]) => <button key={v} type="button" className={value === v ? "on" : ""} onClick={() => onChange(v)}>{t}</button>)}
+    </div>
+  );
+}
+
+// Ventana para agregar, asignar a cuadrilla y eliminar operadores
+function CapriOperadoresAdmin({ lista, onSave, onEliminar, onClose }) {
+  const [nuevo, setNuevo] = useState("");
+  const [cu, setCu] = useState(0);
+  const [conf, setConf] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    const k = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, []);
+  const cuenta = (c) => lista.filter((o) => (o.cuadrilla || 0) === c).length;
+  const agregar = () => {
+    const n = normNombreOp(nuevo);
+    if (!n) return;
+    if (lista.some((o) => o.nombre === n)) { setErr("Ese operador ya está en la lista."); return; }
+    onSave([...lista, { nombre: n, cuadrilla: cu || null }]);
+    setNuevo(""); setErr("");
+  };
+  const asignar = (nombre, c) => onSave(lista.map((o) => (o.nombre === nombre ? { ...o, cuadrilla: c || null } : o)));
+  return ReactDOM.createPortal(
+    <div className="mn-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <style>{`
+        .ca-box { width: min(720px, 94vw); }
+        .ca-sum { display: flex; gap: .6em; flex-wrap: wrap; padding: 14px 26px 0; font-size: 13px; color: #52606D; }
+        .ca-sum span { background: #EEF2F7; border-radius: 20px; padding: 4px 12px; }
+        .ca-list { padding: 12px 26px; display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow: auto; }
+        .ca-row { display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 10px; background: #F6F8FB; }
+        .ca-row b { flex: 1; font-size: 14px; color: #16202E; }
+        .ca-seg { display: flex; gap: 3px; }
+        .ca-seg button { border: 1px solid #D5DEEA; background: #fff; border-radius: 8px; min-width: 34px; height: 30px; font-weight: 700; font-size: 13px; color: #52606D; cursor: pointer; }
+        .ca-seg button.on { background: #16202E; color: #fff; border-color: #16202E; }
+        .ca-del { border: none; background: #FBE4E1; color: #C0392B; font-weight: 700; font-size: 12px; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+        .ca-del.conf { background: #C0392B; color: #fff; }
+        .ca-new { display: flex; gap: 10px; align-items: center; padding: 14px 26px 22px; border-top: 1px solid #EEF2F8; flex-wrap: wrap; }
+        .ca-new input { flex: 1; min-width: 200px; }
+        .ca-err { color: #C0392B; font-size: 13px; padding: 0 26px 10px; }
+      `}</style>
+      <div className="mn-box ca-box" role="dialog" aria-modal="true">
+        <div className="mn-head"><small>Capricornio</small><b>Administrar operadores</b></div>
+        <div className="ca-sum">
+          <span>Total: {lista.length}</span><span>Cuadrilla 1: {cuenta(1)}</span><span>Cuadrilla 2: {cuenta(2)}</span><span>Cuadrilla 3: {cuenta(3)}</span><span>Sin asignar: {cuenta(0)}</span>
+        </div>
+        <div className="ca-list">
+          {lista.length === 0 && <div style={{ color: "#8492A6", padding: 10 }}>No hay operadores. Agrega el primero abajo.</div>}
+          {lista.map((o) => (
+            <div className="ca-row" key={o.nombre}>
+              <b>{o.nombre}</b>
+              <div className="ca-seg" title="Cuadrilla">
+                {[0, 1, 2, 3].map((c) => <button key={c} type="button" className={(o.cuadrilla || 0) === c ? "on" : ""} onClick={() => asignar(o.nombre, c)}>{c === 0 ? "—" : c}</button>)}
+              </div>
+              <button type="button" className={"ca-del" + (conf === o.nombre ? " conf" : "")}
+                onClick={() => { if (conf === o.nombre) { onEliminar(o.nombre); setConf(null); } else { setConf(o.nombre); setTimeout(() => setConf((x) => (x === o.nombre ? null : x)), 4000); } }}>
+                {conf === o.nombre ? "¿Seguro? Eliminar" : "Eliminar"}
+              </button>
+            </div>
+          ))}
+        </div>
+        {err && <div className="ca-err">{err}</div>}
+        <div className="ca-new">
+          <input className="mn-in" value={nuevo} placeholder="Nombre del operador nuevo" onChange={(e) => { setNuevo(e.target.value); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") agregar(); }} />
+          <div className="ca-seg" title="Cuadrilla">
+            {[0, 1, 2, 3].map((c) => <button key={c} type="button" className={cu === c ? "on" : ""} onClick={() => setCu(c)}>{c === 0 ? "—" : c}</button>)}
+          </div>
+          <button type="button" className="mn-ok" disabled={!normNombreOp(nuevo)} onClick={agregar}>Agregar operador</button>
+        </div>
+        <div className="mn-foot" style={{ paddingTop: 0 }}>
+          <button type="button" className="mn-cancel" onClick={onClose}>Cerrar</button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function CapricornioPanel({ rows, onSave, editMode }) {
+  const [roster, saveRoster] = useSharedData("cominvi-capricornio-operadores-v1", null);
+  const lista = Array.isArray(roster) ? roster : OPERADORES_CAPRI_INICIAL;
+  const [cuad, setCuad] = useState(0);
+  const [grupo, setGrupo] = useState(FLOTA_CAPRI[0].nombre);
+  const [admin, setAdmin] = useState(false);
+  const catalogo = useMemo(() => {
+    const cuadrillas = {};
+    lista.forEach((o) => { if (o.cuadrilla) cuadrillas[o.nombre] = o.cuadrilla; });
+    return FLOTA_CAPRI.map((g) => (g.etq && g.etq.nombres
+      ? { ...g, equipos: lista.filter((o) => !cuad || o.cuadrilla === cuad).map((o) => o.nombre), soloLista: true, cuadrillas }
+      : g));
+  }, [JSON.stringify(lista), cuad]);
+
+  // Al eliminar un operador también salen de la tabla sus filas (el historial de disponibilidad del mes se conserva)
+  const eliminarOperador = (nombre) => {
+    saveRoster(lista.filter((o) => o.nombre !== nombre));
+    const limpia = rows.filter((r) => !(entradaFlota(r.familia, catalogo) || {}).soloLista || (r.economico || "").trim().toUpperCase() !== nombre.toUpperCase());
+    if (limpia.length !== rows.length) onSave(limpia);
+  };
+
+  const ladoExtra = (familia, edit) => {
+    const en = entradaFlota(familia, catalogo);
+    if (!en || !en.soloLista) return null;
+    return (
+      <div className="cu-lado">
+        <CuadrillaPills value={cuad} onChange={setCuad} />
+        {edit && <button className="mc-add" onClick={() => setAdmin(true)}>Administrar operadores</button>}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <style>{`
+        .cu-pills { display: flex; gap: .35em; flex-wrap: wrap; }
+        .cu-pills button { border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.07); color: #DCE6F5; border-radius: 2em; padding: .3em .85em; font-size: .82em; font-weight: 600; cursor: pointer; }
+        .cu-pills button.on { background: #fff; color: #16202E; border-color: #fff; }
+        .cu-pills.claro { background: #EEF2F7; border-radius: 2em; padding: .25em; gap: .2em; }
+        .cu-pills.claro button { border-color: transparent; background: transparent; color: #52606D; font-size: .9em; }
+        .cu-pills.claro button.on { background: #16202E; color: #fff; }
+        .cu-lado { display: flex; flex-direction: column; gap: .8em; }
+      `}</style>
+      <MantenimientoPanel
+        rows={rows} onSave={onSave} editMode={editMode} catalogo={catalogo}
+        claveIncidencias="cominvi-capricornio-incidencias-v1" sinAgregar
+        familiaSel={grupo} onFamilia={setGrupo} ladoExtra={ladoExtra}
+        renderGrafica={(rs, alta) => <CapriDisponibilidadMes rows={rs} catalogo={catalogo} editMode={editMode} onAlta={alta} grupo={grupo} onGrupo={setGrupo} cuadrilla={cuad} onCuadrilla={setCuad} />}
+      />
+      {admin && <CapriOperadoresAdmin lista={lista} onSave={saveRoster} onEliminar={eliminarOperador} onClose={() => setAdmin(false)} />}
+    </>
+  );
+}
+
+function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia, catalogo, claveIncidencias, renderGrafica, sinAgregar, familiaSel, onFamilia, ladoExtra }) {
   const cat = catalogo || FLOTA_CATALOGO;
   const [alta, setAlta] = useState(null); // alta de un equipo pedida desde la gráfica: { familia, eco, fecha }
   const rows = sincronizarFlota(rowsIn, cat);
@@ -7893,6 +8061,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mc-c.mc-l { text-align: left; line-height: 1.3; }
         .mc-eco { display: inline-block; font-weight: 700; color: #16202E; background: #EAF0F8; border-radius: .55em; padding: .35em .7em; letter-spacing: .3px; }
         .mc-eco.fuera { background: #FFF1DC; color: #A8620B; }
+        .mc-cu { font-style: normal; font-size: .68em; font-weight: 700; margin-left: .55em; padding: .15em .5em; border-radius: 1em; background: #16202E; color: #fff; vertical-align: .12em; }
         .mc-x { display: inline-flex; width: 1.8em; height: 1.8em; align-items: center; justify-content: center; border-radius: 50%; background: #FBE4E1; color: #C0392B; font-weight: 700; font-size: .9em; }
         .mc-ring { position: relative; width: 4.4em; height: 4.4em; margin: 0 auto; }
         .mc-ring svg { width: 100%; height: 100%; display: block; }
@@ -7979,7 +8148,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
       `}</style>
 
       <div className="mant-panel">
-        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} incidencias={incidencias} onSaveIncidencias={saveIncidencias} catalogo={cat} sinAgregar={sinAgregar} />
+        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} incidencias={incidencias} onSaveIncidencias={saveIncidencias} catalogo={cat} sinAgregar={sinAgregar} familiaSel={familiaSel} onFamilia={onFamilia} ladoExtra={ladoExtra} />
       </div>
 
       {renderGrafica ? (
@@ -9135,7 +9304,7 @@ function App() {
   } else if (activeItem.id === "mantenimiento") {
     renderContent = <MantenimientoPanel rows={mantenimientoRows} onSave={saveMantenimientoRows} editMode={editMode} />;
   } else if (activeItem.id === "capricornio") {
-    renderContent = <MantenimientoPanel rows={capriFlotaRows} onSave={saveCapriFlotaRows} editMode={editMode} catalogo={FLOTA_CAPRI} claveIncidencias="cominvi-capricornio-incidencias-v1" sinAgregar renderGrafica={(rs, alta) => <CapriDisponibilidadMes rows={rs} catalogo={FLOTA_CAPRI} editMode={editMode} onAlta={alta} />} />;
+    renderContent = <CapricornioPanel rows={capriFlotaRows} onSave={saveCapriFlotaRows} editMode={editMode} />;
   } else if (activeItem.id === "mecanica") {
     renderContent = (
       <MecanicaRocasPanel
