@@ -8116,6 +8116,9 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mc-avail-bar { height: .55em; border-radius: 8px; background: rgba(255,122,107,.5); overflow: hidden; }
         .mc-avail-bar i { display: block; height: 100%; background: linear-gradient(90deg, #34C28A, #5EE3AE); border-radius: 8px; animation: mc-grow .9s .25s cubic-bezier(.22,1,.36,1) backwards; transform-origin: left; }
         .mc-avail span { display: block; font-size: .8em; color: #B7C5DB; margin-top: .5em; }
+        .mc-tip { display: flex; align-items: center; gap: .45em; margin-bottom: .8em; padding: .55em .9em; border-radius: .7em; background: #EAF2FC; border: 1px solid #BCD3F0; color: #1F4F8F; font-size: .92em; }
+        .mc-tip-k { display: inline-flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; border-radius: .4em; background: #fff; border: 1px solid #9DBDE6; border-bottom-width: 2px; font-weight: 800; font-size: .9em; }
+        .mc-tip b { font-weight: 800; }
         .mc-add { border: none; cursor: pointer; align-self: flex-start; background: #2E6FC4; color: #fff; font-weight: 700; font-size: .9em; padding: .6em 1em; border-radius: .7em; box-shadow: 0 6px 16px rgba(46,111,196,.4); transition: transform .15s, box-shadow .15s; }
         .mc-add:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(46,111,196,.5); }
         .mc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -8243,6 +8246,12 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
       `}</style>
 
       <div className="mant-panel">
+        {editMode && (
+          <div className="mc-tip">
+            <span className="mc-tip-k">↑</span><span className="mc-tip-k">↓</span>
+            <span>Puedes usar las <b>flechas del teclado</b> para cambiar de familia (con el cursor sobre la tarjeta).</span>
+          </div>
+        )}
         <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} incidencias={incidencias} onSaveIncidencias={saveIncidencias} catalogo={cat} sinAgregar={sinAgregar} familiaSel={familiaSel} onFamilia={onFamilia} ladoExtra={ladoExtra} />
       </div>
 
