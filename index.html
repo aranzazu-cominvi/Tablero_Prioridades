@@ -6852,7 +6852,16 @@ function MecanicaRocasPanel({ rows, onSave, finalizadas, onSaveFinalizadas, edit
 }
 
 function contarEconomicosFamilia(rows, familia) {
-  return rows.filter((r) => r.familia === familia && r.economico && r.economico.trim() !== "").length;
+  const flota = flotaDeFamilia(familia);
+  const vistos = new Set();
+  rows.forEach((r) => {
+    if (r.familia !== familia) return;
+    const e = (r.economico || "").trim().toUpperCase();
+    if (!e) return;
+    if (flota && !flota.some((x) => x.toUpperCase() === e)) return;
+    vistos.add(e);
+  });
+  return vistos.size;
 }
 
 function resumenFlotilla(rows) {
@@ -6944,28 +6953,63 @@ function ParetoDemorasPanel({ data }) {
   );
 }
 
-// Catálogo de equipos por familia. Donde hay catálogo, Disponibles = total de la familia − fuera de servicio (automático)
-// y el equipo se elige de una lista. Familias sin catálogo: se capturan a mano como antes.
-const FLOTA_FAMILIAS = {
-  scooptram: ["ST-642", "ST-643", "ST-647", "ST-653", "ST-657", "ST-658", "ST-805", "ST-814", "ST-821", "ST-824"],
-};
-function flotaDeFamilia(nombre) {
+// Catálogo de equipos por familia (en el orden en que se muestran). Disponibles = total de la familia − equipos fuera de servicio,
+// calculado automáticamente; el equipo se elige de una lista. "alias" son otros nombres con los que puede venir la familia guardada.
+const FLOTA_CATALOGO = [
+  { nombre: "Scoop Tram", alias: ["scooptram", "scooptrams"], equipos: ["ST-642", "ST-643", "ST-647", "ST-653", "ST-657", "ST-658", "ST-814", "ST-805", "ST-821", "ST-824"] },
+  { nombre: "Barrenación Larga", alias: ["barrenacionlarga"], equipos: ["RP-138", "RP-133", "RP-68", "SB-92", "SB-102"] },
+  { nombre: "Jumbo Lineal", alias: ["jumbolineal", "jumbo"], equipos: ["JL-78", "JL-125", "JL-128", "JL-129"] },
+  { nombre: "Jumbo Anclador", alias: ["jumboanclador", "bolter", "bolters"], equipos: ["JA-127", "JA-130", "JA-137", "JA-147"] },
+  { nombre: "Camión Bajo Perfil", alias: ["camionbajoperfil", "camionesbajoperfil"], equipos: ["CBP-13", "CBP-27", "CBP-28"] },
+  { nombre: "Camión", alias: ["camion", "camiones"], equipos: ["CA-385", "CA-395", "CA-361", "CA-368", "CA-398", "CA-467", "CA-246", "CA-227"] },
+  { nombre: "Alpha", alias: ["alpha"], equipos: ["LAN-10", "LAN-11", "LAN-12"] },
+  { nombre: "Trompo", alias: ["trompo", "trompos"], equipos: ["TR-320", "TR-321", "TR-351", "TR-461", "TR-454", "TR-462", "TR-539", "TR-540"] },
+  { nombre: "Retroexcavadora", alias: ["retroexcavadora", "retroexcavadoras"], equipos: ["RETRO-42", "RETRO-44", "RETRO-52", "RETRO-53", "RETRO-56", "RETRO-60"] },
+  { nombre: "Equipos Auxiliares", alias: ["equiposauxiliares", "equipoauxiliar", "equiposauxiliar"], equipos: ["TIJERA-14", "TELEHANDLER-10", "PLD-01", "MC-1", "MC-2", "MOTO-4", "VT-352"] },
+];
+function entradaFlota(nombre) {
   const k = String(nombre || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
-  return FLOTA_FAMILIAS[k] || (k.startsWith("scooptram") ? FLOTA_FAMILIAS.scooptram : null);
+  return FLOTA_CATALOGO.find((e) => e.alias.includes(k)) || null;
+}
+function flotaDeFamilia(nombre) {
+  const e = entradaFlota(nombre);
+  return e ? e.equipos : null;
 }
 function opcionesFamilia(familia, extra) {
   return flotaDeFamilia(familia) || (extra && extra[familia]) || null;
 }
-// Recalcula "disp" de las familias con catálogo a partir de los equipos fuera de servicio
+// Si el económico guardado no coincide con la lista pero el número es el mismo y es único en la familia (JUM-128 → JL-128), lo corrige
+function canonEconomico(en, eco) {
+  const e = String(eco || "").trim();
+  if (!e) return eco;
+  const up = e.toUpperCase();
+  const exacto = en.equipos.find((x) => x.toUpperCase() === up);
+  if (exacto) return exacto;
+  const num = (t) => { const m = String(t).match(/(\d+)\s*$/); return m ? parseInt(m[1], 10) : null; };
+  const n = num(up);
+  if (n == null) return eco;
+  const cand = en.equipos.filter((x) => num(x) === n);
+  return cand.length === 1 ? cand[0] : eco;
+}
+// Deja las filas con el nombre de familia de la lista, completa las familias que falten, las ordena como el catálogo
+// y recalcula "disp" (total − fuera de servicio) de cada una
 function sincronizarFlota(rows) {
-  const fs = {};
-  rows.forEach((r) => { if ((r.economico || "").trim()) fs[r.familia] = (fs[r.familia] || 0) + 1; });
-  return rows.map((r) => {
-    const f = flotaDeFamilia(r.familia);
-    if (!f) return r;
-    const disp = Math.max(0, f.length - (fs[r.familia] || 0));
-    return r.disp === disp ? r : { ...r, disp };
+  let out = rows.map((r) => {
+    const en = entradaFlota(r.familia);
+    if (!en) return r;
+    const eco = canonEconomico(en, r.economico);
+    return en.nombre === r.familia && eco === r.economico ? r : { ...r, familia: en.nombre, economico: eco };
   });
+  FLOTA_CATALOGO.forEach((en) => {
+    if (!out.some((r) => r.familia === en.nombre)) {
+      out = [...out, { familia: en.nombre, disp: en.equipos.length, fs: 0, economico: "", mp: false, falla: false, motivo: "", estatus: "", avance: null, dias: null, fecha: "", hEstatus: false, hDias: false }];
+    }
+  });
+  const orden = (f) => { const i = FLOTA_CATALOGO.findIndex((e) => e.nombre === f); return i < 0 ? 999 : i; };
+  out = out.map((r, i) => ({ r, i })).sort((a, b) => orden(a.r.familia) - orden(b.r.familia) || a.i - b.i).map((x) => x.r);
+  const disp = {};
+  FLOTA_CATALOGO.forEach((en) => { disp[en.nombre] = Math.max(0, en.equipos.length - contarEconomicosFamilia(out, en.nombre)); });
+  return out.map((r) => (disp[r.familia] != null && r.disp !== disp[r.familia] ? { ...r, disp: disp[r.familia] } : r));
 }
 function hoyIso() {
   const d = new Date();
@@ -7263,7 +7307,10 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
               <input className="mant-input" style={{ textAlign: "center" }} value={r.economico} onChange={(e) => updateCell(i, "economico", e.target.value)} />
             )
           ) : (
-            r.economico ? <span className="mc-eco">{r.economico}</span> : null
+            r.economico ? (
+              <span className={"mc-eco" + (flotaDeFamilia(r.familia) && !flotaDeFamilia(r.familia).some((x) => x.toUpperCase() === r.economico.trim().toUpperCase()) ? " fuera" : "")}
+                title={flotaDeFamilia(r.familia) && !flotaDeFamilia(r.familia).some((x) => x.toUpperCase() === r.economico.trim().toUpperCase()) ? "No está en la lista de equipos de esta familia; no cuenta en los totales" : undefined}>{r.economico}</span>
+            ) : null
           )}
         </div>
         <div className="mc-c">
@@ -7572,6 +7619,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mc-c { text-align: center; min-width: 0; }
         .mc-c.mc-l { text-align: left; line-height: 1.3; }
         .mc-eco { display: inline-block; font-weight: 700; color: #16202E; background: #EAF0F8; border-radius: .55em; padding: .35em .7em; letter-spacing: .3px; }
+        .mc-eco.fuera { background: #FFF1DC; color: #A8620B; }
         .mc-x { display: inline-flex; width: 1.8em; height: 1.8em; align-items: center; justify-content: center; border-radius: 50%; background: #FBE4E1; color: #C0392B; font-weight: 700; font-size: .9em; }
         .mc-ring { position: relative; width: 4.4em; height: 4.4em; margin: 0 auto; }
         .mc-ring svg { width: 100%; height: 100%; display: block; }
