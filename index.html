@@ -6871,11 +6871,11 @@ const FLOTA_CATALOGO = [
   { nombre: "Jumbo Lineal", alias: ["jumbolineal", "jumbo"], equipos: ["JL-78", "JL-125", "JL-128", "JL-129"] },
   { nombre: "Jumbo Anclador", alias: ["jumboanclador", "bolter", "bolters"], equipos: ["JA-126", "JA-127", "JA-130", "JA-137", "JA-147"] },
   { nombre: "Camión Bajo Perfil", alias: ["camionbajoperfil", "camionesbajoperfil"], equipos: ["CBP-13", "CBP-27", "CBP-28"] },
-  { nombre: "Camión", alias: ["camion", "camiones"], equipos: ["CA-385", "CA-395", "CA-361", "CA-368", "CA-398", "CA-467", "CA-246", "CA-227"] },
+  { nombre: "Camión", alias: ["camion", "camiones"], equipos: ["CA-385", "CA-395", "CA-398", "CA-467"] },
   { nombre: "Alpha", alias: ["alpha"], equipos: ["LAN-10", "LAN-11", "LAN-12"] },
   { nombre: "Trompo", alias: ["trompo", "trompos"], equipos: ["TR-320", "TR-321", "TR-351", "TR-461", "TR-454", "TR-462", "TR-539", "TR-540"] },
   { nombre: "Retro", alias: ["retro", "retros", "retroexcavadora", "retroexcavadoras"], equipos: ["RETRO-42", "RETRO-44", "RETRO-52", "RETRO-53", "RETRO-56", "RETRO-60"] },
-  { nombre: "Equipos Auxiliares", alias: ["equiposauxiliares", "equipoauxiliar", "equiposauxiliar"], equipos: ["TIJERA-14", "TELEHANDLER-10", "PLD-01", "MC-1", "MC-2", "MOTO-4", "VT-352"] },
+  { nombre: "Equipos Auxiliares", alias: ["equiposauxiliares", "equipoauxiliar", "equiposauxiliar"], equipos: ["TIJERA-14", "TELEHANDLER-10", "PLD-01", "MC-1", "MC-2", "MOTO-4", "VT-352", "CA-361", "CA-368", "CA-246", "CA-227"] },
 ];
 function entradaFlota(nombre, cat = FLOTA_CATALOGO) {
   const k = String(nombre || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
