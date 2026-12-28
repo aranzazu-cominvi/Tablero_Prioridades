@@ -7200,7 +7200,6 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
   nRef.current = n;
   const hoverRef = useRef(false);
   const wrapRef = useRef(null);
-  const listRef = useRef(null);
   const cur = Math.min(st.cur, Math.max(n - 1, 0));
   const [nuevo, setNuevo] = useState(null);
 
@@ -7235,12 +7234,6 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  useEffect(() => {
-    const l = listRef.current;
-    const el = l && l.children[cur];
-    if (!el) return;
-    l.scrollTo({ top: Math.max(0, el.offsetTop - l.clientHeight / 2 + el.offsetHeight / 2), behavior: "smooth" });
-  }, [cur]);
 
   if (n === 0) return <div style={{ padding: 24, color: "#8492A6" }}>Sin familias registradas.</div>;
 
@@ -7396,28 +7389,6 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
       onMouseEnter={() => { hoverRef.current = true; }}
       onMouseLeave={() => { hoverRef.current = false; }}
     >
-      <div className="mc-rail">
-        <button className="mc-arrow" onClick={() => go(-1)} aria-label="Familia anterior" title="Familia anterior (↑)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6" /></svg>
-        </button>
-        <div className="mc-list" ref={listRef}>
-          {fams.map((f, fi) => {
-            const fs = fsDe(f);
-            return (
-              <button key={f.familia} className={"mc-chip" + (fi === cur ? " on" : "")} onClick={() => go(0, fi)}>
-                <i className={fs > 0 ? "bad" : "ok"} />
-                <span>{f.familia}</span>
-                <em className={fs > 0 ? "bad" : "ok"}>{fs}</em>
-              </button>
-            );
-          })}
-        </div>
-        <button className="mc-arrow" onClick={() => go(1)} aria-label="Familia siguiente" title="Familia siguiente (↓)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-        </button>
-        <div className="mc-hint">Usa ↑ ↓ del teclado</div>
-      </div>
-
       <div className="mc-main">
         {n > 1 && (
           <button className="mc-peek" onClick={() => go(-1)}>
@@ -7548,31 +7519,6 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mant-tooltip-num { font-weight: 600; color: #16202E; }
 
         .mc-wrap { display: flex; gap: 1.2em; align-items: flex-start; outline: none; font-size: clamp(14px, 1vw, 22px); }
-        .mc-rail { width: 11.6em; flex-shrink: 0; display: flex; flex-direction: column; gap: .6em; position: sticky; top: 12px; }
-        .mc-arrow {
-          height: 2.4em; border: none; border-radius: .75em; cursor: pointer; color: #fff;
-          background: linear-gradient(135deg, #1B2B44, #2E6FC4); box-shadow: 0 6px 16px rgba(46,111,196,0.32);
-          display: flex; align-items: center; justify-content: center; transition: transform .18s, box-shadow .18s;
-        }
-        .mc-arrow svg { width: 1.3em; height: 1.3em; }
-        .mc-arrow:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(46,111,196,0.42); }
-        .mc-arrow:active { transform: scale(.94); }
-        .mc-list { display: flex; flex-direction: column; gap: .4em; max-height: 27em; overflow-y: auto; position: relative; padding: 4px 10px 8px 2px; scrollbar-width: none; }
-        .mc-list::-webkit-scrollbar { display: none; }
-        .mc-chip {
-          display: flex; align-items: center; gap: .6em; text-align: left; border: 1px solid #E7ECF2; background: #F7F9FC;
-          border-radius: .65em; padding: .6em .7em; cursor: pointer; color: #52606D; font-size: .88em; font-weight: 600;
-          font-family: 'Inter', sans-serif; transition: all .25s;
-        }
-        .mc-chip span { flex: 1; line-height: 1.15; }
-        .mc-chip i { width: .55em; height: .55em; border-radius: 50%; flex-shrink: 0; }
-        .mc-chip i.ok { background: #1F9254; } .mc-chip i.bad { background: #C0392B; }
-        .mc-chip em { font-style: normal; font-size: .85em; font-weight: 700; min-width: 1.7em; text-align: center; border-radius: 20px; padding: .15em .5em; }
-        .mc-chip em.ok { background: #E3F5EB; color: #1F9254; } .mc-chip em.bad { background: #FBE4E1; color: #C0392B; }
-        .mc-chip:hover { background: #EEF3FA; border-color: #C9D6E8; }
-        .mc-chip.on { background: #16202E; color: #fff; border-color: #16202E; transform: translateX(6px); box-shadow: 0 8px 18px rgba(22,32,46,0.28); }
-        .mc-chip.on em.ok { background: rgba(52,194,138,.22); color: #5EE3AE; } .mc-chip.on em.bad { background: rgba(255,122,107,.22); color: #FF9A8C; }
-        .mc-hint { font-size: .72em; color: #8492A6; text-align: center; letter-spacing: .3px; }
         .mc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .6em; }
         .mc-peek {
           display: flex; align-items: center; justify-content: center; gap: .6em; border: 1px dashed #D5DEEA; background: transparent;
@@ -7689,7 +7635,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mf-foot button:hover { background: #E3EEFB; }
         @keyframes mn-fade { from { opacity: 0; } }
         @keyframes mn-pop { from { opacity: 0; transform: translateY(30px) scale(.94); } }
-        @media (max-width: 1000px) { .mc-wrap { flex-direction: column; } .mc-rail { width: 100%; position: static; flex-direction: row; flex-wrap: wrap; } .mc-list { flex-direction: row; max-height: none; flex-wrap: wrap; flex: 1; } .mc-hint { display: none; } .mc-card { flex-direction: column; } .mc-side { width: auto; } .mc-kpis { flex-direction: row; } }
+        @media (max-width: 1000px) { .mc-wrap { flex-direction: column; } .mc-card { flex-direction: column; } .mc-side { width: auto; } .mc-kpis { flex-direction: row; } }
         @media (prefers-reduced-motion: reduce) { .mc-layer, .mc-row, .mc-ring-arc, .mc-avail-bar i, .mc-empty { animation: none !important; } }
       `}</style>
 
