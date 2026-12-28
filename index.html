@@ -7670,11 +7670,13 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mc-grid.ed { grid-template-columns: 8.4em 5em minmax(8em,1.2fr) minmax(8em,1.2fr) 8em 5.2em 10.6em 5.6em; min-width: 58em; gap: .5em; font-size: .9em; }
         .mc-head { background: #16202E; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; text-align: center; padding: .8em 1em; gap: .6em; letter-spacing: .3px; }
         .mc-head > div { font-size: 1.15em; text-align: center; white-space: nowrap; }
-        .mc-row { padding: .75em 1em; gap: .6em; border-bottom: 1px solid #EEF2F8; color: #334155; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-row { padding: .75em 1em; gap: .6em; border-bottom: 1px solid #DDE4EE; color: #334155; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
         .mc-row > .mc-c { font-size: 1.02em; }
         .mc-row .mant-input { font-size: 1em; }
-        .mc-row:nth-child(even) { background: #F8FAFD; }
-        .mc-row:hover { background: #EEF4FC; }
+        .mc-row:nth-child(even) { background: #E9EEF5; }
+        .mc-row:hover { background: #DCE8F8; }
+        .mc-row:nth-child(even) .mc-eco:not(.fuera), .mc-row:nth-child(even) .mc-dias:not(.hot) { background: #fff; }
+        .mc-row:nth-child(even) .mc-ring svg circle:first-child { stroke: #D3DCE8; }
         @keyframes mc-row-in { from { opacity: 0; transform: translateX(34px); } }
         .mc-c { text-align: center; min-width: 0; }
         .mc-c.mc-l { text-align: left; line-height: 1.3; }
