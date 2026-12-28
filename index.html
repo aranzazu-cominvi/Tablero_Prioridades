@@ -7084,14 +7084,14 @@ function MantFecha({ value, onChange, className, titulo }) {
 }
 
 // Ventana para agregar un equipo fuera de servicio: pregunta falla, motivo, estatus, avance y fecha de paro
-function MantNuevoRegistro({ familia, base, usados, onCancel, onSave, etq = {} }) {
+function MantNuevoRegistro({ familia, base, usados, onCancel, onSave, etq = {}, inicial }) {
   const libres = base ? base.filter((o) => !usados.includes(o)) : null;
-  const [eco, setEco] = useState("");
+  const [eco, setEco] = useState((inicial && inicial.eco) || "");
   const [falla, setFalla] = useState(true);
   const [motivo, setMotivo] = useState("");
   const [estatus, setEstatus] = useState("");
   const [avance, setAvance] = useState(0);
-  const [fecha, setFecha] = useState(hoyIso());
+  const [fecha, setFecha] = useState((inicial && inicial.fecha) || hoyIso());
   useEffect(() => {
     const k = (e) => { if (e.key === "Escape") onCancel(); };
     document.addEventListener("keydown", k);
@@ -7110,7 +7110,7 @@ function MantNuevoRegistro({ familia, base, usados, onCancel, onSave, etq = {} }
               libres.length === 0 ? (
                 <div className="mn-warn">{etq.todos || "Todos los equipos de esta familia ya están fuera de servicio."}</div>
               ) : (
-                <select className="mn-in" value={eco} onChange={(e) => setEco(e.target.value)} autoFocus>
+                <select className="mn-in" value={eco} onChange={(e) => setEco(e.target.value)} autoFocus={!(inicial && inicial.eco)}>
                   <option value="">{etq.sel || "Selecciona el equipo…"}</option>
                   {libres.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -7128,7 +7128,7 @@ function MantNuevoRegistro({ familia, base, usados, onCancel, onSave, etq = {} }
           </div>
           <label className="mn-q">
             <span>3. Motivo</span>
-            <input className="mn-in" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={falla ? "¿Qué falla presenta el equipo?" : "Síntoma o diagnóstico preliminar"} />
+            <input className="mn-in" autoFocus={!!(inicial && inicial.eco)} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={falla ? "¿Qué falla presenta el equipo?" : "Síntoma o diagnóstico preliminar"} />
           </label>
           <label className="mn-q">
             <span>4. Estatus actual</span>
@@ -7479,13 +7479,14 @@ function fmtPctDisp(v, dec) {
   return t.replace(".", ",").replace(/,0$/, "") + " %";
 }
 
-function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo }) {
+function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
   const hoy = new Date();
   const hoyK = dispKey(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
   const [marks, saveMarks, , status] = useSharedData("cominvi-capricornio-disp-v1", {});
   const [mes, setMes] = useState({ y: hoy.getFullYear(), m: hoy.getMonth() });
   const [gi, setGi] = useState(0);
   const [hov, setHov] = useState(null);
+  const [aviso, setAviso] = useState("");
   const [ancho, setAncho] = useState(900);
   const grafRef = useRef(null);
   const grupo = catalogo[Math.min(gi, catalogo.length - 1)];
@@ -7558,7 +7559,18 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo }) {
 
   const alternar = (u, d) => {
     const k = dispKey(mes.y, mes.m, d);
-    saveMarks({ ...(marks || {}), [u]: { ...((marks && marks[u]) || {}), [k]: fs(u, k) ? 0 : 1 } });
+    const actual = fs(u, k);
+    const enTabla = rows.some((r) => String(r.economico || "").trim().toUpperCase() === u.toUpperCase());
+    // Marcar HOY como no disponible un equipo que aún no está en la tabla: abre el recuadro para agregarlo (queda en la tabla y en esta matriz)
+    if (!actual && k === hoyK && !enTabla && onAlta) { setAviso(""); onAlta(grupo.nombre, u, k); return; }
+    // Si hoy sigue en la tabla, primero hay que quitarlo de la tabla (así no se contradicen)
+    if (actual && k === hoyK && enTabla) {
+      setAviso(u + " sigue en la tabla de arriba. Cuando regrese a operar, elimínalo de la tabla y después marca la celda de hoy como disponible.");
+      setTimeout(() => setAviso(""), 6000);
+      return;
+    }
+    setAviso("");
+    saveMarks({ ...(marks || {}), [u]: { ...((marks && marks[u]) || {}), [k]: actual ? 0 : 1 } });
   };
   const moverMes = (dm) => setMes((x) => { const n = x.y * 12 + x.m + dm; return n > hoyN ? x : { y: Math.floor(n / 12), m: n % 12 }; });
 
@@ -7712,13 +7724,15 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo }) {
           ))}
         </div>
       </div>
-      {editMode && <div className="dm-nota">Los días fuera de servicio se marcan solos desde la fecha de paro de la tabla. Haz clic en una celda para corregirla (✕ ↔ disponible).</div>}
+      {editMode && aviso && <div className="dm-nota" style={{ color: "#A8620B", fontWeight: 600 }}>{aviso}</div>}
+      {editMode && !aviso && <div className="dm-nota">Haz clic en la celda de hoy para marcar un equipo como no disponible: se abre el recuadro para agregarlo a la tabla. Los días se marcan solos desde la fecha de paro. En días anteriores el clic solo corrige la celda (✕ ↔ disponible).</div>}
     </div>
   );
 }
 
 function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia, catalogo, claveIncidencias, renderGrafica }) {
   const cat = catalogo || FLOTA_CATALOGO;
+  const [alta, setAlta] = useState(null); // alta de un equipo pedida desde la gráfica: { familia, eco, fecha }
   const rows = sincronizarFlota(rowsIn, cat);
   const [incidencias, saveIncidencias] = useSharedData(claveIncidencias || "cominvi-mantenimiento-incidencias-v1", []);
   const onSave = (nuevo) => onSaveRaw(sincronizarFlota(nuevo, cat));
@@ -7969,7 +7983,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
       </div>
 
       {renderGrafica ? (
-        <div className="mant-panel">{renderGrafica(rows)}</div>
+        <div className="mant-panel">{renderGrafica(rows, (familia, eco, fecha) => setAlta({ familia, eco, fecha }))}</div>
       ) : (
       <div className="mant-panel">
         <div className="mant-panel-head">
@@ -8008,6 +8022,18 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
           </ResponsiveContainer>
         </div>
       </div>
+      )}
+
+      {alta && (
+        <MantNuevoRegistro
+          familia={alta.familia}
+          base={opcionesFamilia(alta.familia, economicoOptionsPorFamilia, cat)}
+          usados={rows.filter((r) => r.familia === alta.familia).map((r) => (r.economico || "").trim()).filter(Boolean)}
+          etq={(entradaFlota(alta.familia, cat) || {}).etq || {}}
+          inicial={{ eco: alta.eco, fecha: alta.fecha }}
+          onCancel={() => setAlta(null)}
+          onSave={(reg) => { agregarRegistro(alta.familia, reg); setAlta(null); }}
+        />
       )}
 
     </div>
@@ -9109,7 +9135,7 @@ function App() {
   } else if (activeItem.id === "mantenimiento") {
     renderContent = <MantenimientoPanel rows={mantenimientoRows} onSave={saveMantenimientoRows} editMode={editMode} />;
   } else if (activeItem.id === "capricornio") {
-    renderContent = <MantenimientoPanel rows={capriFlotaRows} onSave={saveCapriFlotaRows} editMode={editMode} catalogo={FLOTA_CAPRI} claveIncidencias="cominvi-capricornio-incidencias-v1" renderGrafica={(rs) => <CapriDisponibilidadMes rows={rs} catalogo={FLOTA_CAPRI} editMode={editMode} />} />;
+    renderContent = <MantenimientoPanel rows={capriFlotaRows} onSave={saveCapriFlotaRows} editMode={editMode} catalogo={FLOTA_CAPRI} claveIncidencias="cominvi-capricornio-incidencias-v1" renderGrafica={(rs, alta) => <CapriDisponibilidadMes rows={rs} catalogo={FLOTA_CAPRI} editMode={editMode} onAlta={alta} />} />;
   } else if (activeItem.id === "mecanica") {
     renderContent = (
       <MecanicaRocasPanel
