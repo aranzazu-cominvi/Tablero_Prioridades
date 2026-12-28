@@ -6920,7 +6920,7 @@ const FLOTA_CATALOGO = [
   { nombre: "Camión", alias: ["camion", "camiones"], equipos: ["CA-385", "CA-395", "CA-361", "CA-368", "CA-398", "CA-467", "CA-246", "CA-227"] },
   { nombre: "Alpha", alias: ["alpha"], equipos: ["LAN-10", "LAN-11", "LAN-12"] },
   { nombre: "Trompo", alias: ["trompo", "trompos"], equipos: ["TR-320", "TR-321", "TR-351", "TR-461", "TR-454", "TR-462", "TR-539", "TR-540"] },
-  { nombre: "Retroexcavadora", alias: ["retroexcavadora", "retroexcavadoras"], equipos: ["RETRO-42", "RETRO-44", "RETRO-52", "RETRO-53", "RETRO-56", "RETRO-60"] },
+  { nombre: "Retro", alias: ["retro", "retros", "retroexcavadora", "retroexcavadoras"], equipos: ["RETRO-42", "RETRO-44", "RETRO-52", "RETRO-53", "RETRO-56", "RETRO-60"] },
   { nombre: "Equipos Auxiliares", alias: ["equiposauxiliares", "equipoauxiliar", "equiposauxiliar"], equipos: ["TIJERA-14", "TELEHANDLER-10", "PLD-01", "MC-1", "MC-2", "MOTO-4", "VT-352"] },
 ];
 function entradaFlota(nombre) {
@@ -7549,7 +7549,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
           width: 15.5em; flex-shrink: 0; padding: 1.5em 1.2em; display: flex; flex-direction: column; gap: 1em; color: #fff;
           background: radial-gradient(circle at 15% 0%, #2E4F82 0%, #16202E 62%);
         }
-        .mc-fam { font-family: 'Barlow Condensed', sans-serif; font-size: 3em; font-weight: 700; line-height: 1; letter-spacing: .3px; }
+        .mc-fam { overflow-wrap: anywhere; font-family: 'Barlow Condensed', sans-serif; font-size: 3em; font-weight: 700; line-height: 1; letter-spacing: .3px; }
         .mc-kpis { display: flex; flex-direction: column; gap: .8em; margin-top: .4em; }
         .mc-kpi { border-radius: .9em; padding: .6em .9em; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); display: flex; align-items: baseline; gap: .7em; flex-wrap: wrap; }
         .mc-kpi b { font-family: 'Barlow Condensed', sans-serif; font-size: 3.6em; line-height: 1; font-weight: 700; }
