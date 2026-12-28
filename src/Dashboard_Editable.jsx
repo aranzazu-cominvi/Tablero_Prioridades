@@ -7367,7 +7367,7 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
         <div className="mc-body">
           <div className="mc-scrollx">
             <div className={"mc-grid mc-head" + (edit ? " ed" : "")}>
-              <div>#Económico</div><div>Falla</div><div style={{ textAlign: "left" }}>Motivo</div><div style={{ textAlign: "left" }}>Estatus</div><div>Avance</div><div>Días F/S</div><div>Fecha de paro</div>{edit && <div />}
+              <div>#Económico</div><div>Falla</div><div>Motivo</div><div>Estatus</div><div>Avance</div><div>Días F/S</div><div>Fecha de paro</div>{edit && <div />}
             </div>
             {vacia ? (
               <div className="mc-empty" style={ghost ? undefined : { animationDelay: "200ms" }}>
@@ -7622,10 +7622,12 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mc-add:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(46,111,196,.5); }
         .mc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
         .mc-scrollx { flex: 1 1 auto; overflow-x: auto; display: flex; flex-direction: column; }
-        .mc-grid { display: grid; grid-template-columns: 7.4em 4em minmax(9em,1.3fr) minmax(9em,1.3fr) 5.8em 5.6em 8em; min-width: 50em; align-items: center; }
+        .mc-grid { display: grid; grid-template-columns: 7.4em 4em minmax(9em,1.3fr) minmax(9em,1.3fr) 5.8em 5.6em 9.4em; min-width: 51.4em; align-items: center; }
         .mc-grid.ed { grid-template-columns: 8.4em 5em minmax(8em,1.2fr) minmax(8em,1.2fr) 8em 5.2em 10.6em 5.6em; min-width: 58em; gap: .5em; font-size: .9em; }
-        .mc-head { background: #16202E; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 1.15em; text-align: center; padding: .8em 1em; gap: .6em; letter-spacing: .3px; }
-        .mc-row { padding: .75em 1em; gap: .6em; border-bottom: 1px solid #EEF2F8; font-size: 1.02em; color: #334155; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-head { background: #16202E; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; text-align: center; padding: .8em 1em; gap: .6em; letter-spacing: .3px; }
+        .mc-head > div { font-size: 1.15em; text-align: center; white-space: nowrap; }
+        .mc-row { padding: .75em 1em; gap: .6em; border-bottom: 1px solid #EEF2F8; color: #334155; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-row > .mc-c { font-size: 1.02em; }
         .mc-row .mant-input { font-size: 1em; }
         .mc-row:nth-child(even) { background: #F8FAFD; }
         .mc-row:hover { background: #EEF4FC; }
