@@ -6952,7 +6952,7 @@ const FLOTA_CAPRI = [
   {
     nombre: "Operadores", alias: ["operadores", "operador"],
     equipos: ["RENATO ZUÑIGA", "LUIS MARTINEZ", "FERNANDO BRISEÑO", "FRANCISCO JAVIER MOLINA", "OSCAR RAMIREZ", "MANUEL MARTINEZ", "EDUARDO RUBALCABA", "PABLO VILLA", "ROGELIO CASTAÑÓN", "CRISTIAN HERNANDEZ", "VICTOR MARTINEZ", "MIGUEL MACIAS", "AXEL NAVA", "ANDRES SANTA CRUZ", "JUAN MARIN", "MANUEL SONORA"],
-    etq: { nombres: true, col: "Operador", kpiFs: "No disponibles", pct: "de los operadores disponibles", add: "+ Agregar operador", modalTitulo: "Agregar operador no disponible", q1: "¿Qué operador es?", sel: "Selecciona el operador…", todos: "Todos los operadores ya están como no disponibles.", ph: "Nombre del operador", vaciaT: "Operadores completos", vaciaS: "Sin operadores no disponibles" },
+    etq: { nombres: true, personas: true, simple: true, q2: "Motivo del ausentismo", ph2: "Ej. Incapacidad, permiso, falta…", col: "Operador", kpiFs: "No disponibles", pct: "de los operadores disponibles", add: "+ Agregar operador", modalTitulo: "Agregar operador no disponible", q1: "¿Qué operador es?", sel: "Selecciona el operador…", todos: "Todos los operadores ya están como no disponibles.", ph: "Nombre del operador", vaciaT: "Operadores completos", vaciaS: "Sin operadores no disponibles" },
   },
 ];
 
@@ -7119,6 +7119,13 @@ function MantNuevoRegistro({ familia, base, usados, onCancel, onSave, etq = {}, 
               <input className="mn-in" value={eco} onChange={(e) => setEco(e.target.value)} placeholder={etq.ph || "Número económico"} autoFocus />
             )}
           </label>
+          {etq.simple ? (
+            <label className="mn-q">
+              <span>2. {etq.q2 || "Motivo del ausentismo"}</span>
+              <input className="mn-in" autoFocus={!!(inicial && inicial.eco)} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={etq.ph2 || "Ej. Incapacidad, permiso, falta…"} />
+            </label>
+          ) : (
+            <>
           <div className="mn-q">
             <span>2. ¿Ya se detectó la falla?</span>
             <div className="mn-pills">
@@ -7143,10 +7150,12 @@ function MantNuevoRegistro({ familia, base, usados, onCancel, onSave, etq = {}, 
             <MantFecha className="mn-in" titulo="Fecha de paro" value={fecha} onChange={setFecha} />
             {dias != null && <small className="mn-hint">{dias === 0 ? "Se detuvo hoy" : dias + (dias === 1 ? " día" : " días") + " fuera de servicio hasta hoy"}</small>}
           </div>
+            </>
+          )}
         </div>
         <div className="mn-foot">
           <button type="button" className="mn-cancel" onClick={onCancel}>Cancelar</button>
-          <button type="button" className="mn-ok" disabled={!ok} onClick={() => onSave({ economico: eco.trim(), falla, motivo: motivo.trim(), estatus: estatus.trim(), avance, fecha })}>Agregar registro</button>
+          <button type="button" className="mn-ok" disabled={!ok} onClick={() => onSave({ economico: eco.trim(), falla, motivo: motivo.trim(), estatus: estatus.trim(), avance: etq.simple ? null : avance, fecha })}>Agregar registro</button>
         </div>
       </div>
     </div>,
@@ -7168,6 +7177,51 @@ function diasDesdeParo(iso) {
   const hoy = new Date();
   const dif = Math.round((Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - Date.UTC(y, m - 1, d)) / 86400000);
   return Math.max(0, dif);
+}
+
+// Operadores como personas: icono verde si está presente, rojo si está ausente, con el nombre debajo (y el motivo si falta)
+function MantPersonas({ familia, rows, cat, edit, ghost, updateCell, deleteFila, onAusente }) {
+  const en = entradaFlota(familia, cat);
+  const nombres = en ? en.equipos : [];
+  const cu = (en && en.cuadrillas) || {};
+  const filaDe = (n) => rows.findIndex((r) => r.familia === familia && (r.economico || "").trim().toUpperCase() === n.toUpperCase());
+  const Icono = () => (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2" /><path d="M3.6 21c0-4.6 3.8-7.4 8.4-7.4s8.4 2.8 8.4 7.4z" /></svg>
+  );
+  if (nombres.length === 0) {
+    return <div className="mp-grid"><div className="mp-vacio">No hay operadores en esta selección.</div></div>;
+  }
+  return (
+    <div className="mp-grid">
+      {nombres.map((n, k) => {
+        const i = filaDe(n);
+        const fuera = i >= 0;
+        const r = fuera ? rows[i] : null;
+        const delay = ghost ? undefined : { animationDelay: 120 + Math.min(k, 30) * 35 + "ms" };
+        const interior = (
+          <>
+            {cu[n] ? <em className="mp-cu">C{cu[n]}</em> : null}
+            <span className="mp-ico"><Icono /></span>
+            <span className="mp-n">{n}</span>
+            {fuera && !edit && r.motivo ? <span className="mp-m">{r.motivo}</span> : null}
+          </>
+        );
+        if (edit && !fuera) {
+          return <button key={n} type="button" className="mp-card ok ed" style={delay} title="Clic para marcarlo como no disponible" onClick={() => onAusente(familia, n)}>{interior}</button>;
+        }
+        if (edit && fuera) {
+          return (
+            <div key={n} className="mp-card out" style={delay}>
+              {interior}
+              <div className="mp-ed"><MantTexto titulo="Motivo del ausentismo" value={r.motivo} placeholder="Motivo…" onChange={(v) => updateCell(i, "motivo", v)} /></div>
+              <button type="button" className="mp-vuelve" onClick={() => deleteFila(i)}>Ya regresó ✓</button>
+            </div>
+          );
+        }
+        return <div key={n} className={"mp-card " + (fuera ? "out" : "ok")} style={delay} title={n + (fuera ? " · no disponible" + (r.motivo ? ": " + r.motivo : "") : " · disponible")}>{interior}</div>;
+      })}
+    </div>
+  );
 }
 
 // Tabla de equipos fuera de servicio: una familia a la vez, con carrusel infinito (flechas ▲ ▼, teclado y lista lateral)
@@ -7195,6 +7249,7 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
   const wrapRef = useRef(null);
   const cur = Math.min(st.cur, Math.max(n - 1, 0));
   const [nuevo, setNuevo] = useState(null);
+  const [nuevoEco, setNuevoEco] = useState("");
 
   // d = +1 siguiente (baja), -1 anterior (sube); "to" salta a una familia concreta
   const go = (d, to) => setSt((s) => {
@@ -7370,17 +7425,22 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
           {edit && !sinAgregar && <button className="mc-add" onClick={() => setNuevo(f.familia)}>{etq.add || "+ Agregar equipo"}</button>}
         </div>
         <div className="mc-body">
-          <div className="mc-scrollx">
-            <div className={"mc-grid mc-head" + (edit ? " ed" : "")}>
-              <div>{etq.col || "#Económico"}</div><div>Falla</div><div>Motivo</div><div>Estatus</div><div>Avance</div><div>Días F/S</div><div>Fecha de paro</div>{edit && <div />}
-            </div>
-            {vacia ? (
-              <div className="mc-empty" style={ghost ? undefined : { animationDelay: "200ms" }}>
-                <span className="mc-ok">✓</span>
-                <div><b>{etq.vaciaT || "Flotilla disponible"}</b><small>{etq.vaciaS || "Sin unidades fuera de servicio en esta familia"}</small></div>
+          {etq.personas ? (
+            <MantPersonas familia={f.familia} rows={rows} cat={cat} edit={edit} ghost={ghost} updateCell={updateCell} deleteFila={deleteFila}
+              onAusente={(fam, eco) => { setNuevoEco(eco); setNuevo(fam); }} />
+          ) : (
+            <div className="mc-scrollx">
+              <div className={"mc-grid mc-head" + (edit ? " ed" : "")}>
+                <div>{etq.col || "#Económico"}</div><div>Falla</div><div>Motivo</div><div>Estatus</div><div>Avance</div><div>Días F/S</div><div>Fecha de paro</div>{edit && <div />}
               </div>
-            ) : f.idx.map((i, k) => renderFila(i, k, ghost))}
-          </div>
+              {vacia ? (
+                <div className="mc-empty" style={ghost ? undefined : { animationDelay: "200ms" }}>
+                  <span className="mc-ok">✓</span>
+                  <div><b>{etq.vaciaT || "Flotilla disponible"}</b><small>{etq.vaciaS || "Sin unidades fuera de servicio en esta familia"}</small></div>
+                </div>
+              ) : f.idx.map((i, k) => renderFila(i, k, ghost))}
+            </div>
+          )}
           <MantIncidencias familia={f.familia} todas={incidencias} onSave={onSaveIncidencias} editMode={edit} />
         </div>
       </div>
@@ -7422,8 +7482,9 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
           base={opcionesFamilia(nuevo, economicoOptionsPorFamilia, cat)}
           etq={etqDe(nuevo)}
           usados={rows.filter((r) => r.familia === nuevo).map((r) => (r.economico || "").trim()).filter(Boolean)}
-          onCancel={() => setNuevo(null)}
-          onSave={(reg) => { onAddRegistro(nuevo, reg); setNuevo(null); }}
+          inicial={nuevoEco ? { eco: nuevoEco } : undefined}
+          onCancel={() => { setNuevo(null); setNuevoEco(""); }}
+          onSave={(reg) => { onAddRegistro(nuevo, reg); setNuevo(null); setNuevoEco(""); }}
         />
       )}
     </div>
@@ -8072,6 +8133,23 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         @keyframes mc-grow { from { transform: scaleX(0); } }
         .mc-dias { display: inline-block; min-width: 2.6em; border-radius: 20px; padding: .3em .7em; background: #EEF2F7; font-weight: 700; color: #334155; }
         .mc-dias.hot { background: #FBE4E1; color: #C0392B; }
+        .mp-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.6em, 1fr)); gap: 1em; padding: 1.4em; align-content: start; }
+        .mp-vacio { grid-column: 1 / -1; text-align: center; color: #8492A6; padding: 3em 1em; }
+        .mp-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: .55em; text-align: center; padding: 1em .6em .9em; border-radius: 1em; font: inherit; animation: mp-pop .5s cubic-bezier(.22,1,.36,1) backwards; transition: transform .18s, box-shadow .18s; }
+        .mp-card.ok { background: #F2FAF5; border: 1px solid #D3EBDC; }
+        .mp-card.out { background: #FEF1EF; border: 1px solid #F4CBC5; }
+        .mp-card.ed { cursor: pointer; }
+        .mp-card.ed:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(31,146,84,.18); }
+        .mp-ico { width: 3.8em; height: 3.8em; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #DDF2E5; color: #1F9254; }
+        .mp-card.out .mp-ico { background: #FAD4CE; color: #C0392B; }
+        .mp-ico svg { width: 2.3em; height: 2.3em; }
+        .mp-n { font-weight: 700; color: #16202E; font-size: .9em; line-height: 1.2; text-transform: uppercase; letter-spacing: .2px; }
+        .mp-m { font-size: .8em; line-height: 1.25; color: #A33025; }
+        .mp-cu { position: absolute; top: .5em; right: .55em; font-style: normal; font-size: .68em; font-weight: 700; padding: .1em .5em; border-radius: 1em; background: #16202E; color: #fff; }
+        .mp-ed { width: 100%; font-size: .85em; }
+        .mp-vuelve { border: none; cursor: pointer; background: #1F9254; color: #fff; font-weight: 700; font-size: .78em; padding: .4em .9em; border-radius: .7em; }
+        .mp-vuelve:hover { opacity: .88; }
+        @keyframes mp-pop { from { opacity: 0; transform: translateY(14px) scale(.94); } }
         .mc-empty { flex: 1; display: flex; align-items: center; justify-content: center; gap: 1.1em; padding: 3em 1.4em; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
         .mc-ok { width: 3.4em; height: 3.4em; border-radius: 50%; background: #E3F5EB; color: #1F9254; display: flex; align-items: center; justify-content: center; font-size: 1.7em; font-weight: 700; }
         .mc-empty b { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 1.8em; color: #16202E; }
@@ -8144,7 +8222,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         @keyframes mn-fade { from { opacity: 0; } }
         @keyframes mn-pop { from { opacity: 0; transform: translateY(30px) scale(.94); } }
         @media (max-width: 1000px) { .mc-wrap { flex-direction: column; } .mc-card { flex-direction: column; } .mc-side { width: auto; } .mc-kpis { flex-direction: row; } }
-        @media (prefers-reduced-motion: reduce) { .mc-layer, .mc-row, .mc-ring-arc, .mc-avail-bar i, .mc-empty { animation: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .mc-layer, .mc-row, .mc-ring-arc, .mc-avail-bar i, .mc-empty, .mp-card { animation: none !important; } }
       `}</style>
 
       <div className="mant-panel">
