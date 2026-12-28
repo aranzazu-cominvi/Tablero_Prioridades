@@ -1,7 +1,7 @@
 {
- "generado": "06:37",
- "corte": "2026-12-27",
- "ayer": "2026-12-25",
+ "generado": "06:50",
+ "corte": "2026-12-28",
+ "ayer": "2026-12-26",
  "activos": {
   "total": 387,
   "O": 304,
@@ -40,30 +40,22 @@
   ]
  },
  "bajas": {
-  "ini": "2026-12-21",
-  "fin": "2026-12-27",
-  "total": 3,
-  "O": 3,
+  "ini": "2026-12-22",
+  "fin": "2026-12-28",
+  "total": 2,
+  "O": 2,
   "A": 0,
   "cats": [
-   [
-    "Ayudante de Operador Minero Continuo",
-    1
-   ],
    [
     "Operador de Jumbo Anclador",
     1
    ],
    [
-    "Perforista Maquina de Pierna",
+    "Perforista Máquina de Pierna",
     1
    ]
   ],
   "dias": [
-   [
-    "2026-12-21",
-    1
-   ],
    [
     "2026-12-22",
     1
@@ -86,6 +78,10 @@
    ],
    [
     "2026-12-27",
+    0
+   ],
+   [
+    "2026-12-28",
     0
    ]
   ]
@@ -115,11 +111,11 @@
    "k": "ST",
    "n": "Scoop Tram",
    "pueble": 26,
-   "vac": 1,
+   "vac": 0,
    "dia": 9,
-   "noche": 8,
+   "noche": 9,
    "descanso": 8,
-   "disp": 25
+   "disp": 26
   },
   {
    "k": "SI",
@@ -146,22 +142,22 @@
  "esperado": {
   "pendiente": true,
   "plantilla": 387,
-  "fecha": "2026-12-27"
+  "fecha": "2026-12-28"
  },
  "aus": {
   "O": {
-   "mes": 4.01,
-   "perdidos": 207,
-   "planeados": 5157,
+   "mes": 4.15,
+   "perdidos": 222,
+   "planeados": 5345,
    "prev": 3.76,
-   "ytd": 4.17
+   "ytd": 4.18
   },
   "A": {
-   "mes": 2.56,
-   "perdidos": 31,
-   "planeados": 1209,
+   "mes": 2.72,
+   "perdidos": 34,
+   "planeados": 1251,
    "prev": 4.06,
-   "ytd": 2.47
+   "ytd": 2.48
   }
  },
  "rot": {
@@ -277,41 +273,175 @@
  },
  "eventos": [
   {
+   "id": "posada",
+   "d": "2026-12-27",
+   "t": "Posada Navideña CoMinVi 2026",
+   "lugar": "Campamento Cabrestante",
+   "cat": "Celebración",
+   "n": 18,
+   "fotos": [
+    "eventos/posada1.jpg",
+    "eventos/posada2.jpg",
+    "eventos/posada3.jpg",
+    "eventos/posada4.jpg",
+    "eventos/posada5.jpg",
+    "eventos/posada6.jpg",
+    "eventos/posada7.jpg",
+    "eventos/posada8.jpg",
+    "eventos/posada9.jpg",
+    "eventos/posada10.jpg",
+    "eventos/posada11.jpg",
+    "eventos/posada12.jpg",
+    "eventos/posada13.jpg",
+    "eventos/posada14.jpg",
+    "eventos/posada15.jpg",
+    "eventos/posada16.jpg",
+    "eventos/posada17.jpg",
+    "eventos/posada18.jpg"
+   ],
+   "cover": "eventos/posada1.jpg",
+   "txt": "Posada navideña del personal de Aranzazu en la cancha de Cabrestante, con tacos, botana y convivencia bajo las carpas.\nHubo música, baile con los personajes del show, unas palabras para el equipo y los regalos frente al escenario navideño.",
+   "pts": [
+    "Domingo 27 de diciembre de 2026, por la tarde",
+    "Tacos recién hechos, botana y refrescos",
+    "Show con personajes y baile en la cancha"
+   ],
+   "pies": [
+    "Los regalos, listos frente al escenario navideño",
+    "El equipo reunido junto al castillo de la mina",
+    "Convivencia en la mesa, con tacos y botana",
+    "Unas palabras para todo el equipo",
+    "La selfie para arrancar la tarde",
+    "Tacos recién servidos",
+    "A bailar con los personajes del show",
+    "Compartiendo la mesa",
+    "Un brindis con refresco",
+    "Mensaje al personal, con los regalos al fondo",
+    "Baile en la cancha",
+    "Compañeros disfrutando la tarde",
+    "Sonrisas en la posada",
+    "Foto de mesa con el equipo",
+    "La fila para los tacos",
+    "Refresco y botana para empezar",
+    "Compañía en la posada",
+    "Buen ambiente en la mesa"
+   ],
+   "rz": [
+    1.3333,
+    0.75,
+    1.3333,
+    1.3333,
+    0.75,
+    1.3333,
+    0.75,
+    0.75,
+    1.3333,
+    0.75,
+    0.75,
+    1.3333,
+    0.75,
+    1.3333,
+    1.3333,
+    1.3333,
+    1.3333,
+    1.3333
+   ]
+  },
+  {
    "id": "cenanavidad",
    "d": "2026-12-24",
    "t": "Cena navideña",
-   "lugar": "Cabrestante y María Elena",
+   "lugar": "Cabrestante, María Elena e interior mina",
    "cat": "Celebración",
-   "n": 7,
+   "n": 24,
    "fotos": [
-    "eventos/cenanavida1.jpg",
-    "eventos/cenanavida2.jpg",
+    "eventos/cenanavida76.jpg",
     "eventos/cenanavida3.jpg",
-    "eventos/cenanavida4.jpg",
     "eventos/cenanavida5.jpg",
-    "eventos/cenanavida6.jpg",
-    "eventos/cenanavida7.jpg"
+    "eventos/cenanavida4.jpg",
+    "eventos/cenanavida9.jpg",
+    "eventos/cenanavida7.jpg",
+    "eventos/cenanavida12.jpg",
+    "eventos/cenanavida16.jpg",
+    "eventos/cenanavida17.jpg",
+    "eventos/cenanavida18.jpg",
+    "eventos/cenanavida46.jpg",
+    "eventos/cenanavida47.jpg",
+    "eventos/cenanavida64.jpg",
+    "eventos/cenanavida80.jpg",
+    "eventos/cenanavida83.jpg",
+    "eventos/cenanavida13.jpg",
+    "eventos/cenanavida30.jpg",
+    "eventos/cenanavida41.jpg",
+    "eventos/cenanavida56.jpg",
+    "eventos/cenanavida45.jpg",
+    "eventos/cenanavida40.jpg",
+    "eventos/cenanavida70.jpg",
+    "eventos/cenanavida65.jpg",
+    "eventos/cenanavida79.jpg"
    ],
-   "cover": "eventos/cenanavida1.jpg"
-  },
-  {
-   "id": "brigadadic18",
-   "d": "2026-12-18",
-   "t": "Brigada de emergencia: prevención y combate de incendios",
-   "lugar": "Sala de capacitación",
-   "cat": "Capacitación",
-   "n": 5,
-   "fotos": [
-    "eventos/brigadadic1.jpg",
-    "eventos/brigadadic2.jpg",
-    "eventos/brigadadic3.jpg",
-    "eventos/brigadadic4.jpg",
-    "eventos/brigadadic5.jpg"
+   "cover": "eventos/cenanavida76.jpg",
+   "txt": "Cena de Nochebuena para el personal en turno, con pechuga cordon bleu, espagueti, puré y verduras.\nPor la noche, Santa y el Grinch recorrieron interior mina en una camioneta adornada con luces y regalos, entregando bolsas de dulces a cada equipo en su lugar de trabajo.",
+   "pts": [
+    "Cena de 4:30 a 8:00 p. m. en Cabrestante y María Elena",
+    "Recorrido en interior mina hasta cerca de la medianoche"
+   ],
+   "pies": [
+    "Santa, el Grinch y una cuadrilla en interior mina",
+    "El plato de la noche: cordon bleu, espagueti, puré y verduras",
+    "La camioneta navideña, lista para el recorrido",
+    "La caja, cargada de regalos",
+    "Las luces se encienden al caer la tarde",
+    "Foto en superficie con Santa",
+    "La primera foto en interior mina",
+    "Santa y el Grinch con el equipo",
+    "Un abrazo de Nochebuena junto a la camioneta",
+    "La selfie del Grinch",
+    "Foto con la cuadrilla en interior mina",
+    "Dulces para todos bajo las luces de la camioneta",
+    "Santa con dos compañeros de turno",
+    "Entre lámparas y casco, la foto con Santa",
+    "Santa con otra de las cuadrillas",
+    "Pulgar arriba desde la cabina",
+    "El regalo llegó hasta la cabina",
+    "Una pausa junto al equipo",
+    "Santa junto al camión 464",
+    "Santa y el Grinch, hasta el lugar de trabajo",
+    "Santa frente al equipo de barrenación",
+    "Un saludo en plena jornada",
+    "Selfie con dulces en mano",
+    "Sonrisas de Nochebuena"
+   ],
+   "rz": [
+    1.3333,
+    1.3333,
+    0.75,
+    0.75,
+    0.75,
+    1.3289,
+    1.3333,
+    1.3333,
+    1.3333,
+    0.75,
+    1.3333,
+    1.3333,
+    1.3333,
+    1.3333,
+    1.3333,
+    0.75,
+    0.75,
+    0.75,
+    1.3333,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75
    ]
   }
  ],
  "fuente": {
-  "bd": 1798329782964,
-  "snap": 1798329793738
+  "bd": 1798416264761,
+  "snap": 1798394570756
  }
 }
