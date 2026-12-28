@@ -7346,7 +7346,7 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
     return (
       <div className="mc-card">
         <div className="mc-side">
-          <div className="mc-fam">{f.familia}</div>
+          <div className="mc-fam" style={{ fontSize: (() => { const L = Math.max(...String(f.familia).split(" ").map((w) => w.length)); return L >= 10 ? "2.2em" : L >= 8 ? "2.6em" : "3em"; })() }}>{f.familia}</div>
           <div className="mc-kpis">
             <div className="mc-kpi ok">
               <b>
@@ -7546,10 +7546,10 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         @keyframes mc-out-up { to { opacity: 0; transform: translateY(110px) rotateX(-24deg) scale(.93); filter: blur(8px); } }
         .mc-card { display: flex; border-radius: 1.1em; overflow: hidden; background: #fff; border: 1px solid #E1E8F1; box-shadow: 0 22px 50px rgba(22,32,46,0.16); min-height: clamp(26em, 60vh, 48em); }
         .mc-side {
-          width: 15.5em; flex-shrink: 0; padding: 1.5em 1.2em; display: flex; flex-direction: column; gap: 1em; color: #fff;
+          width: 16.5em; flex-shrink: 0; padding: 1.5em 1.2em; display: flex; flex-direction: column; gap: 1em; color: #fff;
           background: radial-gradient(circle at 15% 0%, #2E4F82 0%, #16202E 62%);
         }
-        .mc-fam { overflow-wrap: anywhere; font-family: 'Barlow Condensed', sans-serif; font-size: 3em; font-weight: 700; line-height: 1; letter-spacing: .3px; }
+        .mc-fam { font-family: 'Barlow Condensed', sans-serif; font-size: 3em; font-weight: 700; line-height: 1; letter-spacing: .3px; }
         .mc-kpis { display: flex; flex-direction: column; gap: .8em; margin-top: .4em; }
         .mc-kpi { border-radius: .9em; padding: .6em .9em; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); display: flex; align-items: baseline; gap: .7em; flex-wrap: wrap; }
         .mc-kpi b { font-family: 'Barlow Condensed', sans-serif; font-size: 3.6em; line-height: 1; font-weight: 700; }
