@@ -6900,7 +6900,112 @@ function ParetoDemorasPanel({ data }) {
   );
 }
 
+// Catálogo de equipos por familia. Donde hay catálogo, Disponibles = total de la familia − fuera de servicio (automático)
+// y el equipo se elige de una lista. Familias sin catálogo: se capturan a mano como antes.
+const FLOTA_FAMILIAS = {
+  scooptram: ["ST-642", "ST-643", "ST-647", "ST-653", "ST-657", "ST-658", "ST-805", "ST-814", "ST-821", "ST-824"],
+};
+function flotaDeFamilia(nombre) {
+  const k = String(nombre || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
+  return FLOTA_FAMILIAS[k] || (k.startsWith("scooptram") ? FLOTA_FAMILIAS.scooptram : null);
+}
+function opcionesFamilia(familia, extra) {
+  return flotaDeFamilia(familia) || (extra && extra[familia]) || null;
+}
+// Recalcula "disp" de las familias con catálogo a partir de los equipos fuera de servicio
+function sincronizarFlota(rows) {
+  const fs = {};
+  rows.forEach((r) => { if ((r.economico || "").trim()) fs[r.familia] = (fs[r.familia] || 0) + 1; });
+  return rows.map((r) => {
+    const f = flotaDeFamilia(r.familia);
+    if (!f) return r;
+    const disp = Math.max(0, f.length - (fs[r.familia] || 0));
+    return r.disp === disp ? r : { ...r, disp };
+  });
+}
+function hoyIso() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+// Ventana para agregar un equipo fuera de servicio: pregunta falla, motivo, estatus, avance y fecha de paro
+function MantNuevoRegistro({ familia, base, usados, onCancel, onSave }) {
+  const libres = base ? base.filter((o) => !usados.includes(o)) : null;
+  const [eco, setEco] = useState("");
+  const [falla, setFalla] = useState(true);
+  const [motivo, setMotivo] = useState("");
+  const [estatus, setEstatus] = useState("");
+  const [avance, setAvance] = useState(0);
+  const [fecha, setFecha] = useState(hoyIso());
+  useEffect(() => {
+    const k = (e) => { if (e.key === "Escape") onCancel(); };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, []);
+  const ok = eco.trim() !== "" && !!fecha;
+  const dias = diasDesdeParo(fecha);
+  return ReactDOM.createPortal(
+    <div className="mn-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
+      <div className="mn-box" role="dialog" aria-modal="true">
+        <div className="mn-head"><small>Agregar equipo fuera de servicio</small><b>{familia}</b></div>
+        <div className="mn-body">
+          <label className="mn-q">
+            <span>1. ¿Qué equipo es?</span>
+            {libres ? (
+              libres.length === 0 ? (
+                <div className="mn-warn">Todos los equipos de esta familia ya están fuera de servicio.</div>
+              ) : (
+                <select className="mn-in" value={eco} onChange={(e) => setEco(e.target.value)} autoFocus>
+                  <option value="">Selecciona el equipo…</option>
+                  {libres.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              )
+            ) : (
+              <input className="mn-in" value={eco} onChange={(e) => setEco(e.target.value)} placeholder="Número económico" autoFocus />
+            )}
+          </label>
+          <div className="mn-q">
+            <span>2. ¿Ya se detectó la falla?</span>
+            <div className="mn-pills">
+              <button type="button" className={falla ? "on" : ""} onClick={() => setFalla(true)}>Sí, ya se detectó</button>
+              <button type="button" className={!falla ? "on" : ""} onClick={() => setFalla(false)}>Aún no, en diagnóstico</button>
+            </div>
+          </div>
+          <label className="mn-q">
+            <span>3. Motivo</span>
+            <input className="mn-in" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={falla ? "¿Qué falla presenta el equipo?" : "Síntoma o diagnóstico preliminar"} />
+          </label>
+          <label className="mn-q">
+            <span>4. Estatus actual</span>
+            <input className="mn-in" value={estatus} onChange={(e) => setEstatus(e.target.value)} placeholder="Ej. A la espera de partes, se puebla personal…" />
+          </label>
+          <label className="mn-q">
+            <span>5. Porcentaje de avance <em>{avance}%</em></span>
+            <input className="mn-range" type="range" min="0" max="100" step="5" value={avance} onChange={(e) => setAvance(Number(e.target.value))} />
+          </label>
+          <label className="mn-q">
+            <span>6. Fecha de paro</span>
+            <input className="mn-in" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            {dias != null && <small className="mn-hint">{dias === 0 ? "Se detuvo hoy" : dias + (dias === 1 ? " día" : " días") + " fuera de servicio hasta hoy"}</small>}
+          </label>
+        </div>
+        <div className="mn-foot">
+          <button type="button" className="mn-cancel" onClick={onCancel}>Cancelar</button>
+          <button type="button" className="mn-ok" disabled={!ok} onClick={() => onSave({ economico: eco.trim(), falla, motivo: motivo.trim(), estatus: estatus.trim(), avance, fecha })}>Agregar registro</button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 // Días fuera de servicio = días naturales desde la fecha de paro hasta hoy (null si no hay fecha válida)
+function formatFechaCorta(iso) {
+  if (!iso) return "";
+  const [y, m, d] = String(iso).split("-").map((x) => parseInt(x, 10));
+  if (!y || !m || !d) return iso;
+  return d + " " + ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][m - 1] + " " + y;
+}
 function diasDesdeParo(iso) {
   if (!iso) return null;
   const [y, m, d] = String(iso).split("-").map((x) => parseInt(x, 10));
@@ -6911,7 +7016,7 @@ function diasDesdeParo(iso) {
 }
 
 // Tabla de equipos fuera de servicio: una familia a la vez, con carrusel infinito (flechas ▲ ▼, teclado y lista lateral)
-function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, economicoOptionsPorFamilia }) {
+function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, economicoOptionsPorFamilia }) {
   const fams = [];
   rows.forEach((r, i) => {
     let f = fams.find((x) => x.familia === r.familia);
@@ -6926,6 +7031,7 @@ function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, 
   const wrapRef = useRef(null);
   const listRef = useRef(null);
   const cur = Math.min(st.cur, Math.max(n - 1, 0));
+  const [nuevo, setNuevo] = useState(null);
 
   // d = +1 siguiente (baja), -1 anterior (sube); "to" salta a una familia concreta
   const go = (d, to) => setSt((s) => {
@@ -6973,7 +7079,13 @@ function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, 
   const renderFila = (i, k, ghost) => {
     const r = rows[i];
     const edit = editMode && !ghost;
-    const opts = economicoOptionsPorFamilia && economicoOptionsPorFamilia[r.familia];
+    const baseOpts = opcionesFamilia(r.familia, economicoOptionsPorFamilia);
+    let opts = null;
+    if (baseOpts) {
+      const usados = new Set(rows.filter((x, j) => j !== i && x.familia === r.familia).map((x) => (x.economico || "").trim()).filter(Boolean));
+      opts = baseOpts.filter((o) => !usados.has(o));
+      if (r.economico && !opts.includes(r.economico)) opts.unshift(r.economico);
+    }
     return (
       <div key={i} className={"mc-grid mc-row" + (edit ? " ed" : "")} style={ghost ? undefined : { animationDelay: 180 + k * 80 + "ms" }}>
         <div className="mc-c">
@@ -7016,7 +7128,7 @@ function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, 
             const C = 2 * Math.PI * 19;
             return (
               <div className="mc-ring" title={"Avance " + r.avance + "%"}>
-                <svg width="52" height="52" viewBox="0 0 52 52">
+                <svg viewBox="0 0 52 52">
                   <circle cx="26" cy="26" r="19" fill="none" stroke="#E4EAF3" strokeWidth="5.5" />
                   <circle className="mc-ring-arc" cx="26" cy="26" r="19" fill="none" stroke={pv >= 100 ? "#1F9254" : "#2E6FC4"} strokeWidth="5.5" strokeLinecap="round"
                     strokeDasharray={C} strokeDashoffset={C * (1 - pv / 100)} transform="rotate(-90 26 26)"
@@ -7041,7 +7153,7 @@ function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, 
           {edit ? (
             <input className="mant-input" type="date" style={{ textAlign: "center" }} value={r.fecha} onChange={(e) => updateCell(i, "fecha", e.target.value)} />
           ) : (
-            formatFechaLarga(r.fecha) || r.fecha
+            formatFechaCorta(r.fecha) || r.fecha
           )}
         </div>
         {edit && (
@@ -7062,6 +7174,7 @@ function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, 
     const tot = disp + fs;
     const pct = tot > 0 ? Math.round((disp / tot) * 100) : 0;
     const edit = editMode && !ghost;
+    const flota = flotaDeFamilia(f.familia);
     const vacia = !edit && f.idx.every((i) => !(rows[i].economico || "").trim());
     return (
       <div className="mc-card">
@@ -7070,11 +7183,11 @@ function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, 
           <div className="mc-kpis">
             <div className="mc-kpi ok">
               <b>
-                {edit ? (
+                {edit && !flota ? (
                   <input className="mant-input mc-disp-in" type="number" value={first.disp} onChange={(e) => updateCell(f.idx[0], "disp", Number(e.target.value))} />
                 ) : disp}
               </b>
-              <span>Disponibles</span>
+              <span>Disponibles{flota ? " de " + flota.length : ""}</span>
             </div>
             <div className="mc-kpi bad"><b>{fs}</b><span>Fuera de servicio</span></div>
           </div>
@@ -7082,7 +7195,7 @@ function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, 
             <div className="mc-avail-bar"><i style={{ width: pct + "%" }} /></div>
             <span>{pct}% de la flotilla disponible</span>
           </div>
-          {edit && <button className="mant-add-fila-btn" style={{ alignSelf: "flex-start" }} onClick={() => addFilaFamilia(f.familia)}>+ fila</button>}
+          {edit && <button className="mc-add" onClick={() => setNuevo(f.familia)}>+ Agregar equipo</button>}
         </div>
         <div className="mc-body">
           <div className="mc-scrollx">
@@ -7152,11 +7265,22 @@ function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, 
           </button>
         )}
       </div>
+      {nuevo && (
+        <MantNuevoRegistro
+          familia={nuevo}
+          base={opcionesFamilia(nuevo, economicoOptionsPorFamilia)}
+          usados={rows.filter((r) => r.familia === nuevo).map((r) => (r.economico || "").trim()).filter(Boolean)}
+          onCancel={() => setNuevo(null)}
+          onSave={(reg) => { onAddRegistro(nuevo, reg); setNuevo(null); }}
+        />
+      )}
     </div>
   );
 }
 
-function MantenimientoPanel({ rows, onSave, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia }) {
+function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia }) {
+  const rows = sincronizarFlota(rowsIn);
+  const onSave = (nuevo) => onSaveRaw(sincronizarFlota(nuevo));
   const resumen = resumenFlotilla(rows);
   const totalDisp = resumen.reduce((a, f) => a + f.disp, 0);
   const totalFs = resumen.reduce((a, f) => a + f.fs, 0);
@@ -7166,19 +7290,26 @@ function MantenimientoPanel({ rows, onSave, editMode, tituloTabla, tituloGrafica
     onSave(nuevo);
   }
 
-  function addFilaFamilia(familia) {
-    let lastIdx = -1;
-    rows.forEach((r, idx) => {
-      if (r.familia === familia) lastIdx = idx;
-    });
-    const template = rows.find((r) => r.familia === familia) || { disp: 0, fs: 0 };
+  // Agrega el registro capturado en la ventana; si la familia solo tenía la fila vacía "Flotilla disponible", la reemplaza
+  function agregarRegistro(familia, reg) {
+    const primera = rows.find((r) => r.familia === familia) || { disp: 0, fs: 0 };
     const nueva = {
-      familia, disp: template.disp, fs: template.fs,
-      economico: "", mp: false, falla: true, motivo: "", estatus: "",
-      avance: 0, dias: null, fecha: "", hEstatus: false, hDias: false,
+      familia, disp: primera.disp, fs: primera.fs,
+      economico: reg.economico, mp: false, falla: reg.falla, motivo: reg.motivo, estatus: reg.estatus,
+      avance: reg.avance, dias: diasDesdeParo(reg.fecha), fecha: reg.fecha, hEstatus: false, hDias: false,
     };
-    const nuevo = [...rows.slice(0, lastIdx + 1), nueva, ...rows.slice(lastIdx + 1)];
-    onSave(nuevo);
+    const vive = (r) => !(r.familia === familia && !(r.economico || "").trim());
+    const idx = rows.map((r, i) => (r.familia === familia ? i : -1)).filter((i) => i >= 0);
+    const ultVivo = idx.filter((i) => vive(rows[i])).pop();
+    const tras = ultVivo != null ? ultVivo : idx[0];
+    const out = [];
+    rows.forEach((r, i) => {
+      if (i === tras && ultVivo == null) out.push(nueva);
+      if (vive(r)) out.push(r);
+      if (i === tras && ultVivo != null) out.push(nueva);
+    });
+    if (tras == null) out.push(nueva);
+    onSave(out);
   }
 
   function deleteFila(i) {
@@ -7245,41 +7376,42 @@ function MantenimientoPanel({ rows, onSave, editMode, tituloTabla, tituloGrafica
         .mant-tooltip-name { color: #64748B; flex: 1; }
         .mant-tooltip-num { font-weight: 600; color: #16202E; }
 
-        .mc-wrap { display: flex; gap: 20px; align-items: flex-start; outline: none; }
-        .mc-rail { width: 196px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 12px; }
+        .mc-wrap { display: flex; gap: 1.2em; align-items: flex-start; outline: none; font-size: clamp(14px, 1vw, 22px); }
+        .mc-rail { width: 11.6em; flex-shrink: 0; display: flex; flex-direction: column; gap: .6em; position: sticky; top: 12px; }
         .mc-arrow {
-          height: 38px; border: none; border-radius: 12px; cursor: pointer; color: #fff;
+          height: 2.4em; border: none; border-radius: .75em; cursor: pointer; color: #fff;
           background: linear-gradient(135deg, #1B2B44, #2E6FC4); box-shadow: 0 6px 16px rgba(46,111,196,0.32);
           display: flex; align-items: center; justify-content: center; transition: transform .18s, box-shadow .18s;
         }
+        .mc-arrow svg { width: 1.3em; height: 1.3em; }
         .mc-arrow:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(46,111,196,0.42); }
         .mc-arrow:active { transform: scale(.94); }
-        .mc-list { display: flex; flex-direction: column; gap: 6px; max-height: 372px; overflow-y: auto; position: relative; padding: 4px 10px 8px 2px; scrollbar-width: none; }
+        .mc-list { display: flex; flex-direction: column; gap: .4em; max-height: 27em; overflow-y: auto; position: relative; padding: 4px 10px 8px 2px; scrollbar-width: none; }
         .mc-list::-webkit-scrollbar { display: none; }
         .mc-chip {
-          display: flex; align-items: center; gap: 9px; text-align: left; border: 1px solid #E7ECF2; background: #F7F9FC;
-          border-radius: 10px; padding: 9px 11px; cursor: pointer; color: #52606D; font-size: 13.5px; font-weight: 600;
+          display: flex; align-items: center; gap: .6em; text-align: left; border: 1px solid #E7ECF2; background: #F7F9FC;
+          border-radius: .65em; padding: .6em .7em; cursor: pointer; color: #52606D; font-size: .88em; font-weight: 600;
           font-family: 'Inter', sans-serif; transition: all .25s;
         }
         .mc-chip span { flex: 1; line-height: 1.15; }
-        .mc-chip i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .mc-chip i { width: .55em; height: .55em; border-radius: 50%; flex-shrink: 0; }
         .mc-chip i.ok { background: #1F9254; } .mc-chip i.bad { background: #C0392B; }
-        .mc-chip em { font-style: normal; font-size: 12px; font-weight: 700; min-width: 22px; text-align: center; border-radius: 20px; padding: 2px 7px; }
+        .mc-chip em { font-style: normal; font-size: .85em; font-weight: 700; min-width: 1.7em; text-align: center; border-radius: 20px; padding: .15em .5em; }
         .mc-chip em.ok { background: #E3F5EB; color: #1F9254; } .mc-chip em.bad { background: #FBE4E1; color: #C0392B; }
         .mc-chip:hover { background: #EEF3FA; border-color: #C9D6E8; }
         .mc-chip.on { background: #16202E; color: #fff; border-color: #16202E; transform: translateX(6px); box-shadow: 0 8px 18px rgba(22,32,46,0.28); }
         .mc-chip.on em.ok { background: rgba(52,194,138,.22); color: #5EE3AE; } .mc-chip.on em.bad { background: rgba(255,122,107,.22); color: #FF9A8C; }
-        .mc-hint { font-size: 11px; color: #8492A6; text-align: center; letter-spacing: .3px; }
-        .mc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+        .mc-hint { font-size: .72em; color: #8492A6; text-align: center; letter-spacing: .3px; }
+        .mc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .6em; }
         .mc-peek {
-          display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px dashed #D5DEEA; background: transparent;
-          border-radius: 12px; height: 34px; cursor: pointer; color: #8492A6; font-size: 13px; opacity: .7; transition: all .2s;
+          display: flex; align-items: center; justify-content: center; gap: .6em; border: 1px dashed #D5DEEA; background: transparent;
+          border-radius: .75em; height: 2.2em; cursor: pointer; color: #8492A6; font-size: .85em; opacity: .7; transition: all .2s;
           -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
         }
         .mc-peek:hover { opacity: 1; color: #16202E; background: #F3F6FB; }
-        .mc-peek b { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: .3px; }
-        .mc-peek em { font-style: normal; font-size: 11.5px; }
-        .mc-stage { position: relative; perspective: 1500px; min-height: 300px; }
+        .mc-peek b { font-family: 'Barlow Condensed', sans-serif; font-size: 1.25em; font-weight: 600; letter-spacing: .3px; }
+        .mc-peek em { font-style: normal; font-size: .85em; }
+        .mc-stage { position: relative; perspective: 1500px; }
         .mc-layer { transform-origin: 50% 50%; will-change: transform, opacity; }
         .mc-layer.out { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
         .mc-layer.in.dn { animation: mc-in-dn .62s cubic-bezier(.22,1,.36,1) backwards; }
@@ -7292,48 +7424,76 @@ function MantenimientoPanel({ rows, onSave, editMode, tituloTabla, tituloGrafica
         @keyframes mc-in-d0 { from { opacity: 0; transform: translateY(26px) scale(.98); } }
         @keyframes mc-out-dn { to { opacity: 0; transform: translateY(-110px) rotateX(24deg) scale(.93); filter: blur(8px); } }
         @keyframes mc-out-up { to { opacity: 0; transform: translateY(110px) rotateX(-24deg) scale(.93); filter: blur(8px); } }
-        .mc-card { display: flex; border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid #E1E8F1; box-shadow: 0 22px 50px rgba(22,32,46,0.16); min-height: 300px; }
+        .mc-card { display: flex; border-radius: 1.1em; overflow: hidden; background: #fff; border: 1px solid #E1E8F1; box-shadow: 0 22px 50px rgba(22,32,46,0.16); min-height: clamp(26em, 60vh, 48em); }
         .mc-side {
-          width: 270px; flex-shrink: 0; padding: 24px 22px; display: flex; flex-direction: column; gap: 14px; color: #fff;
+          width: 15.5em; flex-shrink: 0; padding: 1.5em 1.2em; display: flex; flex-direction: column; gap: 1em; color: #fff;
           background: radial-gradient(circle at 15% 0%, #2E4F82 0%, #16202E 62%);
         }
-        .mc-fam { font-family: 'Barlow Condensed', sans-serif; font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: .3px; }
-        .mc-kpis { display: flex; gap: 12px; margin-top: 4px; }
-        .mc-kpi { flex: 1; border-radius: 14px; padding: 10px 12px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; }
-        .mc-kpi b { font-family: 'Barlow Condensed', sans-serif; font-size: 52px; line-height: 1; font-weight: 700; }
-        .mc-kpi span { font-size: 11.5px; color: #B7C5DB; margin-top: 4px; }
+        .mc-fam { font-family: 'Barlow Condensed', sans-serif; font-size: 3em; font-weight: 700; line-height: 1; letter-spacing: .3px; }
+        .mc-kpis { display: flex; flex-direction: column; gap: .8em; margin-top: .4em; }
+        .mc-kpi { border-radius: .9em; padding: .6em .9em; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); display: flex; align-items: baseline; gap: .7em; flex-wrap: wrap; }
+        .mc-kpi b { font-family: 'Barlow Condensed', sans-serif; font-size: 3.6em; line-height: 1; font-weight: 700; }
+        .mc-kpi span { font-size: .85em; color: #B7C5DB; }
         .mc-kpi.ok b { color: #5EE3AE; } .mc-kpi.bad b { color: #FF8F80; }
-        .mc-disp-in { color: #5EE3AE !important; font-family: 'Barlow Condensed', sans-serif !important; font-size: 40px !important; width: 74px; background: rgba(255,255,255,.08) !important; border-radius: 8px; }
+        .mc-disp-in { color: #5EE3AE !important; font-family: 'Barlow Condensed', sans-serif !important; font-size: 1em !important; width: 2.2em; background: rgba(255,255,255,.08) !important; border-radius: 8px; }
         .mc-avail { margin-top: auto; }
-        .mc-avail-bar { height: 8px; border-radius: 8px; background: rgba(255,122,107,.5); overflow: hidden; }
+        .mc-avail-bar { height: .55em; border-radius: 8px; background: rgba(255,122,107,.5); overflow: hidden; }
         .mc-avail-bar i { display: block; height: 100%; background: linear-gradient(90deg, #34C28A, #5EE3AE); border-radius: 8px; animation: mc-grow .9s .25s cubic-bezier(.22,1,.36,1) backwards; transform-origin: left; }
-        .mc-avail span { display: block; font-size: 12px; color: #B7C5DB; margin-top: 7px; }
+        .mc-avail span { display: block; font-size: .8em; color: #B7C5DB; margin-top: .5em; }
+        .mc-add { border: none; cursor: pointer; align-self: flex-start; background: #2E6FC4; color: #fff; font-weight: 700; font-size: .9em; padding: .6em 1em; border-radius: .7em; box-shadow: 0 6px 16px rgba(46,111,196,.4); transition: transform .15s, box-shadow .15s; }
+        .mc-add:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(46,111,196,.5); }
         .mc-body { flex: 1; min-width: 0; display: flex; }
         .mc-scrollx { flex: 1; overflow-x: auto; display: flex; flex-direction: column; }
-        .mc-grid { display: grid; grid-template-columns: 104px 56px minmax(150px,1.25fr) minmax(150px,1.25fr) 84px 82px 132px; min-width: 800px; align-items: center; }
-        .mc-grid.ed { grid-template-columns: 112px 64px minmax(110px,1.2fr) minmax(110px,1.2fr) 112px 70px 150px 78px; min-width: 890px; gap: 8px; }
-        .mc-head { background: #16202E; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 15px; text-align: center; padding: 12px 14px; gap: 10px; letter-spacing: .3px; }
-        .mc-row { padding: 10px 14px; gap: 10px; border-bottom: 1px solid #EEF2F8; font-size: 14.5px; color: #334155; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-grid { display: grid; grid-template-columns: 7.4em 4em minmax(9em,1.3fr) minmax(9em,1.3fr) 5.8em 5.6em 8em; min-width: 50em; align-items: center; }
+        .mc-grid.ed { grid-template-columns: 8.4em 5em minmax(8em,1.2fr) minmax(8em,1.2fr) 8em 5.2em 10.6em 5.6em; min-width: 58em; gap: .5em; font-size: .9em; }
+        .mc-head { background: #16202E; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 1.15em; text-align: center; padding: .8em 1em; gap: .6em; letter-spacing: .3px; }
+        .mc-row { padding: .75em 1em; gap: .6em; border-bottom: 1px solid #EEF2F8; font-size: 1.02em; color: #334155; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-row .mant-input { font-size: 1em; }
         .mc-row:nth-child(even) { background: #F8FAFD; }
         .mc-row:hover { background: #EEF4FC; }
         @keyframes mc-row-in { from { opacity: 0; transform: translateX(34px); } }
         .mc-c { text-align: center; min-width: 0; }
         .mc-c.mc-l { text-align: left; line-height: 1.3; }
-        .mc-eco { display: inline-block; font-weight: 700; color: #16202E; background: #EAF0F8; border-radius: 8px; padding: 5px 10px; letter-spacing: .3px; }
-        .mc-x { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 50%; background: #FBE4E1; color: #C0392B; font-weight: 700; font-size: 13px; }
-        .mc-ring { position: relative; width: 52px; height: 52px; margin: 0 auto; }
-        .mc-ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #16202E; font-weight: 700; }
-        .mc-ring b small { font-size: 8.5px; margin-left: 1px; color: #64748B; }
+        .mc-eco { display: inline-block; font-weight: 700; color: #16202E; background: #EAF0F8; border-radius: .55em; padding: .35em .7em; letter-spacing: .3px; }
+        .mc-x { display: inline-flex; width: 1.8em; height: 1.8em; align-items: center; justify-content: center; border-radius: 50%; background: #FBE4E1; color: #C0392B; font-weight: 700; font-size: .9em; }
+        .mc-ring { position: relative; width: 4.4em; height: 4.4em; margin: 0 auto; }
+        .mc-ring svg { width: 100%; height: 100%; display: block; }
+        .mc-ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .92em; color: #16202E; font-weight: 700; }
+        .mc-ring b small { font-size: .62em; margin-left: 1px; color: #64748B; }
         .mc-ring-arc { animation: mc-ring 1s cubic-bezier(.22,1,.36,1) backwards; }
         @keyframes mc-ring { from { stroke-dashoffset: var(--c); } }
         @keyframes mc-grow { from { transform: scaleX(0); } }
-        .mc-dias { display: inline-block; min-width: 38px; border-radius: 20px; padding: 4px 10px; background: #EEF2F7; font-weight: 700; color: #334155; }
+        .mc-dias { display: inline-block; min-width: 2.6em; border-radius: 20px; padding: .3em .7em; background: #EEF2F7; font-weight: 700; color: #334155; }
         .mc-dias.hot { background: #FBE4E1; color: #C0392B; }
-        .mc-empty { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 40px 20px; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
-        .mc-ok { width: 56px; height: 56px; border-radius: 50%; background: #E3F5EB; color: #1F9254; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; }
-        .mc-empty b { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 26px; color: #16202E; }
-        .mc-empty small { color: #8492A6; font-size: 13px; }
-        @media (max-width: 1000px) { .mc-wrap { flex-direction: column; } .mc-rail { width: 100%; position: static; flex-direction: row; flex-wrap: wrap; } .mc-list { flex-direction: row; max-height: none; flex-wrap: wrap; flex: 1; } .mc-hint { display: none; } .mc-card { flex-direction: column; } .mc-side { width: auto; } }
+        .mc-empty { flex: 1; display: flex; align-items: center; justify-content: center; gap: 1.1em; padding: 3em 1.4em; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-ok { width: 3.4em; height: 3.4em; border-radius: 50%; background: #E3F5EB; color: #1F9254; display: flex; align-items: center; justify-content: center; font-size: 1.7em; font-weight: 700; }
+        .mc-empty b { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 1.8em; color: #16202E; }
+        .mc-empty small { color: #8492A6; font-size: .9em; }
+        .mn-back { position: fixed; inset: 0; z-index: 100000; background: rgba(15,23,42,.55); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; animation: mn-fade .2s ease; font-family: 'Inter', sans-serif; }
+        .mn-box { width: min(580px, 92vw); max-height: 94vh; overflow: auto; background: #fff; border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.4); animation: mn-pop .38s cubic-bezier(.22,1,.36,1); }
+        .mn-head { padding: 22px 26px; color: #fff; background: radial-gradient(circle at 10% 0%, #2E4F82, #16202E 70%); }
+        .mn-head small { display: block; font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; color: #9FB4D4; }
+        .mn-head b { font-family: 'Barlow Condensed', sans-serif; font-size: 34px; font-weight: 700; }
+        .mn-body { padding: 22px 26px 8px; display: flex; flex-direction: column; gap: 18px; }
+        .mn-q { display: flex; flex-direction: column; gap: 8px; }
+        .mn-q > span { font-size: 15px; font-weight: 700; color: #16202E; display: flex; justify-content: space-between; align-items: baseline; }
+        .mn-q > span em { font-style: normal; color: #2E6FC4; font-size: 20px; font-family: 'Barlow Condensed', sans-serif; }
+        .mn-in { width: 100%; box-sizing: border-box; border: 1.5px solid #D5DEEA; border-radius: 12px; padding: 12px 14px; font-size: 16px; font-family: inherit; color: #16202E; background: #F8FAFD; transition: border-color .15s, box-shadow .15s; }
+        .mn-in:focus { outline: none; border-color: #2E6FC4; box-shadow: 0 0 0 4px rgba(46,111,196,.16); background: #fff; }
+        .mn-pills { display: flex; gap: 10px; }
+        .mn-pills button { flex: 1; border: 1.5px solid #D5DEEA; background: #F8FAFD; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 600; color: #52606D; cursor: pointer; transition: all .15s; font-family: inherit; }
+        .mn-pills button.on { background: #16202E; border-color: #16202E; color: #fff; box-shadow: 0 8px 18px rgba(22,32,46,.3); }
+        .mn-range { width: 100%; accent-color: #2E6FC4; height: 28px; }
+        .mn-warn { background: #FFF4E5; color: #A8620B; border-radius: 12px; padding: 12px 14px; font-size: 14.5px; }
+        .mn-hint { font-size: 13px; color: #64748B; }
+        .mn-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 18px 26px 24px; }
+        .mn-foot button { border: none; border-radius: 12px; padding: 13px 22px; font-size: 15.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .mn-cancel { background: #EEF2F7; color: #52606D; }
+        .mn-ok { background: linear-gradient(135deg, #1B2B44, #2E6FC4); color: #fff; box-shadow: 0 8px 20px rgba(46,111,196,.4); }
+        .mn-ok:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+        @keyframes mn-fade { from { opacity: 0; } }
+        @keyframes mn-pop { from { opacity: 0; transform: translateY(30px) scale(.94); } }
+        @media (max-width: 1000px) { .mc-wrap { flex-direction: column; } .mc-rail { width: 100%; position: static; flex-direction: row; flex-wrap: wrap; } .mc-list { flex-direction: row; max-height: none; flex-wrap: wrap; flex: 1; } .mc-hint { display: none; } .mc-card { flex-direction: column; } .mc-side { width: auto; } .mc-kpis { flex-direction: row; } }
         @media (prefers-reduced-motion: reduce) { .mc-layer, .mc-row, .mc-ring-arc, .mc-avail-bar i, .mc-empty { animation: none !important; } }
       `}</style>
 
@@ -7343,7 +7503,7 @@ function MantenimientoPanel({ rows, onSave, editMode, tituloTabla, tituloGrafica
           <div className="mant-panel-caption">Disponibilidad de equipos y pendientes por unidad</div>
         </div>
 
-        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} addFilaFamilia={addFilaFamilia} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} />
+        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} />
       </div>
 
       <div className="mant-panel">
