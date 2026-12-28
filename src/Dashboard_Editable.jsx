@@ -7514,10 +7514,9 @@ function fmtPctDisp(v, dec) {
   return t.replace(".", ",").replace(/,0$/, "") + " %";
 }
 
-function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta, grupo: grupoSel, onGrupo, cuadrilla, onCuadrilla }) {
+function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta, grupo: grupoSel, onGrupo, cuadrilla, onCuadrilla, marks, saveMarks, status }) {
   const hoy = new Date();
   const hoyK = dispKey(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-  const [marks, saveMarks, , status] = useSharedData("cominvi-capricornio-disp-v1", {});
   const [mes, setMes] = useState({ y: hoy.getFullYear(), m: hoy.getMonth() });
   const [giLocal, setGiLocal] = useState(0);
   const [hov, setHov] = useState(null);
@@ -7605,7 +7604,7 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta, grup
     if (!actual && k === hoyK && !enTabla && onAlta) { setAviso(""); onAlta(grupo.nombre, u, k); return; }
     // Si hoy sigue en la tabla, primero hay que quitarlo de la tabla (así no se contradicen)
     if (actual && k === hoyK && enTabla) {
-      setAviso(u + " sigue en la tabla de arriba. Cuando regrese a operar, elimínalo de la tabla y después marca la celda de hoy como disponible.");
+      setAviso(u + " sigue en la tabla de arriba. Cuando regrese a operar, elimínalo de la tabla (o usa «Ya regresó») y hoy quedará como disponible.");
       setTimeout(() => setAviso(""), 6000);
       return;
     }
@@ -7863,6 +7862,7 @@ function CapriOperadoresAdmin({ lista, onSave, onEliminar, onClose }) {
 
 function CapricornioPanel({ rows, onSave, editMode }) {
   const [roster, saveRoster] = useSharedData("cominvi-capricornio-operadores-v1", null);
+  const [marks, saveMarks, , marksStatus] = useSharedData("cominvi-capricornio-disp-v1", {});
   const lista = Array.isArray(roster) ? roster : OPERADORES_CAPRI_INICIAL;
   const [cuad, setCuad] = useState(0);
   const [grupo, setGrupo] = useState(FLOTA_CAPRI[0].nombre);
@@ -7880,6 +7880,22 @@ function CapricornioPanel({ rows, onSave, editMode }) {
     saveRoster(lista.filter((o) => o.nombre !== nombre));
     const limpia = rows.filter((r) => !(entradaFlota(r.familia, catalogo) || {}).soloLista || (r.economico || "").trim().toUpperCase() !== nombre.toUpperCase());
     if (limpia.length !== rows.length) onSave(limpia);
+  };
+
+  const unidadesDe = (lista) => new Set(lista.map((r) => String(r.economico || "").trim().toUpperCase()).filter(Boolean));
+  const onSaveFilas = (nuevo) => {
+    const antes = unidadesDe(rows), despues = unidadesDe(nuevo);
+    const hoyD = new Date();
+    const hoyK = dispKey(hoyD.getFullYear(), hoyD.getMonth(), hoyD.getDate());
+    let cambio = false;
+    const m2 = { ...(marks || {}) };
+    antes.forEach((u) => {
+      if (despues.has(u)) return;
+      const nombre = Object.keys(m2).find((k) => k.toUpperCase() === u);
+      if (nombre && m2[nombre] && m2[nombre][hoyK] === 1) { m2[nombre] = { ...m2[nombre], [hoyK]: 0 }; cambio = true; }
+    });
+    if (cambio) saveMarks(m2);
+    onSave(nuevo);
   };
 
   const ladoExtra = (familia, edit) => {
@@ -7905,10 +7921,10 @@ function CapricornioPanel({ rows, onSave, editMode }) {
         .cu-lado { display: flex; flex-direction: column; gap: .8em; }
       `}</style>
       <MantenimientoPanel
-        rows={rows} onSave={onSave} editMode={editMode} catalogo={catalogo}
+        rows={rows} onSave={onSaveFilas} editMode={editMode} catalogo={catalogo}
         claveIncidencias="cominvi-capricornio-incidencias-v1" sinAgregar
         familiaSel={grupo} onFamilia={setGrupo} ladoExtra={ladoExtra}
-        renderGrafica={(rs, alta) => <CapriDisponibilidadMes rows={rs} catalogo={catalogo} editMode={editMode} onAlta={alta} grupo={grupo} onGrupo={setGrupo} cuadrilla={cuad} onCuadrilla={setCuad} />}
+        renderGrafica={(rs, alta) => <CapriDisponibilidadMes rows={rs} catalogo={catalogo} editMode={editMode} onAlta={alta} grupo={grupo} onGrupo={setGrupo} cuadrilla={cuad} onCuadrilla={setCuad} marks={marks} saveMarks={saveMarks} status={marksStatus} />}
       />
       {admin && <CapriOperadoresAdmin lista={lista} onSave={saveRoster} onEliminar={eliminarOperador} onClose={() => setAdmin(false)} />}
     </>
