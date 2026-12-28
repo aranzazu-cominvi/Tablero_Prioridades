@@ -7468,7 +7468,256 @@ function MantIncidencias({ familia, todas, onSave, editMode }) {
   );
 }
 
-function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia, catalogo, claveIncidencias }) {
+// Disponibilidad del mes por equipo (Capricornio): matriz equipo × día y curva diaria de % disponible.
+// Los días fuera de servicio se marcan solos desde la "fecha de paro" de la tabla hasta hoy y se conservan aunque el equipo ya salga de la tabla;
+// en modo edición se corrige con un clic en cada celda. Se guarda en cominvi-capricornio-disp-v1 ({ "CA-458": { "2026-12-26": 1, "2026-12-27": 0 } }; 1 = fuera de servicio, 0 = corregido a disponible).
+function dispKey(y, m, d) { return y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"); }
+const DISP_SEM = ["D", "L", "M", "M", "J", "V", "S"];
+function fmtPctDisp(v, dec) {
+  if (v == null) return "—";
+  const t = dec ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v));
+  return t.replace(".", ",").replace(/,0$/, "") + " %";
+}
+
+function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo }) {
+  const hoy = new Date();
+  const hoyK = dispKey(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const [marks, saveMarks, , status] = useSharedData("cominvi-capricornio-disp-v1", {});
+  const [mes, setMes] = useState({ y: hoy.getFullYear(), m: hoy.getMonth() });
+  const [gi, setGi] = useState(0);
+  const [hov, setHov] = useState(null);
+  const [ancho, setAncho] = useState(900);
+  const grafRef = useRef(null);
+  const grupo = catalogo[Math.min(gi, catalogo.length - 1)];
+  const unidades = grupo.equipos;
+  const nombres = !!(grupo.etq && grupo.etq.nombres);
+  const fs = (u, k) => !!(marks && marks[u] && marks[u][k] === 1);
+
+  // Marca sola los días fuera de servicio de lo que hoy está en la tabla (solo agrega donde no hay dato; no pisa correcciones)
+  const firma = JSON.stringify(rows.map((r) => [r.economico, r.fecha]));
+  useEffect(() => {
+    if (status !== "listo") return;
+    const todas = catalogo.flatMap((g) => g.equipos);
+    const adds = {};
+    let hay = false;
+    const fin = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+    const tope = new Date(fin); tope.setDate(tope.getDate() - 400);
+    rows.forEach((r) => {
+      const e = String(r.economico || "").trim().toUpperCase();
+      if (!e) return;
+      const un = todas.find((u) => u.toUpperCase() === e);
+      if (!un) return;
+      const ini = /^\d{4}-\d{2}-\d{2}$/.test(r.fecha || "") && r.fecha <= hoyK ? r.fecha : hoyK;
+      const [y, m, d] = ini.split("-").map(Number);
+      let c = new Date(y, m - 1, d);
+      if (c < tope) c = new Date(tope);
+      while (c <= fin) {
+        const k = dispKey(c.getFullYear(), c.getMonth(), c.getDate());
+        if (!(marks && marks[un] && marks[un][k] !== undefined)) { (adds[un] = adds[un] || {})[k] = 1; hay = true; }
+        c.setDate(c.getDate() + 1);
+      }
+    });
+    if (!hay) return;
+    const nuevo = { ...(marks || {}) };
+    Object.keys(adds).forEach((u) => { nuevo[u] = { ...(nuevo[u] || {}), ...adds[u] }; });
+    saveMarks(nuevo);
+  }, [status, firma, marks]);
+
+  useEffect(() => {
+    const el = grafRef.current;
+    if (!el) return undefined;
+    const medir = () => setAncho(Math.max(320, el.clientWidth));
+    medir();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(medir);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, []);
+
+  const nd = new Date(mes.y, mes.m + 1, 0).getDate();
+  const mesN = mes.y * 12 + mes.m, hoyN = hoy.getFullYear() * 12 + hoy.getMonth();
+  const ult = mesN < hoyN ? nd : mesN === hoyN ? hoy.getDate() : 0;
+  const dias = Array.from({ length: nd }, (_, i) => i + 1);
+  const porDia = dias.map((d) => {
+    if (d > ult) return { d, pct: null, fs: [] };
+    const k = dispKey(mes.y, mes.m, d);
+    const lista = unidades.filter((u) => fs(u, k));
+    return { d, pct: ((unidades.length - lista.length) / unidades.length) * 100, fs: lista };
+  });
+  const porUnidad = unidades.map((u) => {
+    let n = 0;
+    for (let d = 1; d <= ult; d++) if (fs(u, dispKey(mes.y, mes.m, d))) n++;
+    return { u, n, pct: ult ? ((ult - n) / ult) * 100 : null };
+  });
+  const dispMes = ult ? porDia.slice(0, ult).reduce((a, x) => a + x.pct, 0) / ult : null;
+  const diasEq = porUnidad.reduce((a, x) => a + x.n, 0);
+  const peor = porUnidad.reduce((a, x) => (x.n > (a ? a.n : 0) ? x : a), null);
+
+  const alternar = (u, d) => {
+    const k = dispKey(mes.y, mes.m, d);
+    saveMarks({ ...(marks || {}), [u]: { ...((marks && marks[u]) || {}), [k]: fs(u, k) ? 0 : 1 } });
+  };
+  const moverMes = (dm) => setMes((x) => { const n = x.y * 12 + x.m + dm; return n > hoyN ? x : { y: Math.floor(n / 12), m: n % 12 }; });
+
+  // Curva diaria (SVG propio)
+  const H = 230, L = 46, R = 16, T = 14, B = 28;
+  const pcts = porDia.filter((x) => x.pct != null).map((x) => x.pct);
+  const minV = pcts.length ? Math.min(...pcts) : 100;
+  let lo = minV >= 90 ? 80 : Math.max(0, Math.floor(minV / 10) * 10 - 10);
+  const rango = 100 - lo;
+  const paso = rango <= 20 ? 5 : rango <= 40 ? 10 : 20;
+  lo = Math.floor(lo / paso) * paso;
+  const ticks = []; for (let v = lo; v <= 100; v += paso) ticks.push(v);
+  const X = (d) => L + (nd > 1 ? ((d - 1) / (nd - 1)) * (ancho - L - R) : 0);
+  const Y = (v) => T + (1 - (v - lo) / (100 - lo)) * (H - T - B);
+  const pts = porDia.filter((x) => x.pct != null);
+  const linea = pts.map((x, i) => (i ? "L" : "M") + X(x.d).toFixed(1) + " " + Y(x.pct).toFixed(1)).join(" ");
+  const area = pts.length ? linea + " L" + X(pts[pts.length - 1].d).toFixed(1) + " " + Y(lo).toFixed(1) + " L" + X(pts[0].d).toFixed(1) + " " + Y(lo).toFixed(1) + " Z" : "";
+  const onMove = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * ancho;
+    const d = Math.round(((px - L) / (ancho - L - R)) * (nd - 1)) + 1;
+    setHov(d >= 1 && d <= ult ? d : null);
+  };
+  const hd = hov != null ? porDia[hov - 1] : null;
+  const colTpl = (nombres ? "13.5em" : "6.4em") + " repeat(" + nd + ", minmax(1.5em, 1fr)) 4.6em";
+  const mesTxt = MESES_LARGO[mes.m] + " " + mes.y;
+
+  return (
+    <div className="dm-wrap">
+      <style>{`
+        .dm-wrap { font-size: clamp(13px, .9vw, 19px); color: #334155; }
+        .dm-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8em 1.4em; margin-bottom: 1em; }
+        .dm-title { font-family: 'Barlow Condensed', sans-serif; font-size: 1.6em; font-weight: 600; color: #16202E; }
+        .dm-ctl { display: flex; align-items: center; gap: 1.2em; flex-wrap: wrap; }
+        .dm-pills { display: flex; gap: .4em; background: #EEF2F7; border-radius: 2em; padding: .25em; }
+        .dm-pills button { border: none; background: transparent; cursor: pointer; padding: .4em 1.1em; border-radius: 2em; font-weight: 600; color: #52606D; font-size: .95em; }
+        .dm-pills button.on { background: #16202E; color: #fff; }
+        .dm-mes { display: flex; align-items: center; gap: .5em; }
+        .dm-mes b { min-width: 9em; text-align: center; text-transform: capitalize; color: #16202E; font-family: 'Barlow Condensed', sans-serif; font-size: 1.3em; }
+        .dm-mes button { border: 1px solid #D5DEEA; background: #fff; border-radius: .6em; width: 2em; height: 2em; cursor: pointer; color: #16202E; font-size: .95em; }
+        .dm-mes button:disabled { opacity: .35; cursor: default; }
+        .dm-kpis { display: flex; gap: 1em; flex-wrap: wrap; margin-bottom: 1em; }
+        .dm-kpi { flex: 1 1 14em; border: 1px solid #E1E8F1; border-radius: .9em; padding: .7em 1em; background: #FAFBFD; }
+        .dm-kpi b { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 2.6em; line-height: 1.05; color: #16202E; font-weight: 700; }
+        .dm-kpi span { font-size: .9em; color: #64748B; }
+        .dm-graf { position: relative; }
+        .dm-graf svg { display: block; width: 100%; height: ${230}px; }
+        .dm-tip { position: absolute; top: 0; pointer-events: none; background: #fff; border: 1px solid #E1E8F1; border-radius: .6em; padding: .5em .8em; box-shadow: 0 6px 20px rgba(30,41,59,.14); font-size: .9em; white-space: nowrap; z-index: 3; }
+        .dm-tip b { color: #16202E; display: block; }
+        .dm-leg { display: flex; gap: 1.4em; flex-wrap: wrap; margin: 1.1em 0 .5em; font-size: .9em; color: #52606D; }
+        .dm-leg i { display: inline-block; width: .95em; height: .95em; border-radius: .25em; vertical-align: -.12em; margin-right: .4em; }
+        .dm-scroll { overflow-x: auto; }
+        .dm-mx { display: grid; align-items: center; min-width: 52em; row-gap: .15em; }
+        .dm-h { text-align: center; font-size: .78em; color: #8492A6; line-height: 1.1; padding-bottom: .3em; }
+        .dm-h small { display: block; font-size: .8em; opacity: .8; }
+        .dm-h.hoy { color: #2E6FC4; font-weight: 700; }
+        .dm-u { font-weight: 700; color: #16202E; padding-right: .6em; font-size: .92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dm-p { text-align: right; font-weight: 700; color: #16202E; font-size: .92em; }
+        .dm-p.bajo { color: #C0392B; }
+        .dm-c { height: 1.9em; margin: 0 .09em; border: none; padding: 0; border-radius: .3em; display: flex; align-items: center; justify-content: center; font-size: .8em; font-weight: 700; }
+        .dm-c.ok { background: #E3F2EA; }
+        .dm-c.fs { background: #C0392B; color: #fff; }
+        .dm-c.fut { background: #F3F5F9; }
+        .dm-c.hoy { box-shadow: 0 0 0 2px #2E6FC4; }
+        .dm-c.ed { cursor: pointer; }
+        .dm-c.ed:hover { filter: brightness(.92); transform: scale(1.12); }
+        .dm-nota { margin-top: .8em; font-size: .85em; color: #8492A6; }
+      `}</style>
+
+      <div className="dm-top">
+        <div className="dm-title">{titulo || "Disponibilidad del mes"}</div>
+        <div className="dm-ctl">
+          {catalogo.length > 1 && (
+            <div className="dm-pills">
+              {catalogo.map((g, i) => <button key={g.nombre} className={i === gi ? "on" : ""} onClick={() => setGi(i)}>{g.nombre}</button>)}
+            </div>
+          )}
+          <div className="dm-mes">
+            <button onClick={() => moverMes(-1)} title="Mes anterior">◀</button>
+            <b>{mesTxt}</b>
+            <button onClick={() => moverMes(1)} disabled={mesN >= hoyN} title="Mes siguiente">▶</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="dm-kpis">
+        <div className="dm-kpi"><b>{fmtPctDisp(dispMes, true)}</b><span>Disponibilidad del mes · {grupo.nombre}{ult && ult < nd ? " (al día " + ult + ")" : ""}</span></div>
+        <div className="dm-kpi"><b>{diasEq}</b><span>{nombres ? "Días-operador no disponibles" : "Días-equipo fuera de servicio"}</span></div>
+        <div className="dm-kpi"><b>{peor ? peor.u : "—"}</b><span>{peor ? "Más afectado: " + peor.n + (peor.n === 1 ? " día" : " días") + " (" + fmtPctDisp(peor.pct) + " disponible)" : "Sin días fuera de servicio"}</span></div>
+      </div>
+
+      <div className="dm-graf" ref={grafRef} onMouseLeave={() => setHov(null)}>
+        <svg viewBox={"0 0 " + ancho + " " + H} preserveAspectRatio="none" onMouseMove={onMove} role="img" aria-label={"Disponibilidad diaria de " + grupo.nombre + " en " + mesTxt}>
+          {ticks.map((v) => (
+            <g key={v}>
+              <line x1={L} x2={ancho - R} y1={Y(v)} y2={Y(v)} stroke="#EDF1F6" strokeWidth="1" />
+              <text x={L - 8} y={Y(v) + 4} textAnchor="end" fontSize="12" fill="#8492A6">{v}%</text>
+            </g>
+          ))}
+          {dias.map((d) => (d === 1 || d % 5 === 0 || d === nd) && (
+            <text key={d} x={X(d)} y={H - 8} textAnchor="middle" fontSize="12" fill="#8492A6">{d}</text>
+          ))}
+          {area && <path d={area} fill="#2E6FC4" opacity=".1" />}
+          {linea && <path d={linea} fill="none" stroke="#2E6FC4" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+          {pts.filter((x) => x.pct < 100).map((x) => <circle key={x.d} cx={X(x.d)} cy={Y(x.pct)} r="4" fill="#C0392B" stroke="#fff" strokeWidth="2" />)}
+          {hd && hd.pct != null && (
+            <g>
+              <line x1={X(hd.d)} x2={X(hd.d)} y1={T} y2={H - B} stroke="#94A3B8" strokeWidth="1" strokeDasharray="3 3" />
+              <circle cx={X(hd.d)} cy={Y(hd.pct)} r="5" fill="#2E6FC4" stroke="#fff" strokeWidth="2" />
+            </g>
+          )}
+          <rect x={L} y={T} width={ancho - L - R} height={H - T - B} fill="transparent" />
+        </svg>
+        {hd && hd.pct != null && (
+          <div className="dm-tip" style={{ left: Math.min(Math.max(X(hd.d) - 90, 4), ancho - 230) }}>
+            <b>{hd.d} de {MESES_LARGO[mes.m]} · {fmtPctDisp(hd.pct, true)} disponible</b>
+            {hd.fs.length === 0 ? "Todo disponible" : hd.fs.length + " de " + unidades.length + (nombres ? " no disponibles: " : " fuera de servicio: ") + hd.fs.join(", ")}
+          </div>
+        )}
+      </div>
+
+      <div className="dm-leg">
+        <span><i style={{ background: "#E3F2EA" }} />{nombres ? "Disponible" : "Disponible"}</span>
+        <span><i style={{ background: "#C0392B" }} />{nombres ? "No disponible" : "Fuera de servicio"} ✕</span>
+        <span><i style={{ background: "#F3F5F9", border: "1px solid #E1E8F1" }} />Día que aún no llega</span>
+      </div>
+
+      <div className="dm-scroll">
+        <div className="dm-mx" style={{ gridTemplateColumns: colTpl }}>
+          <div className="dm-h" style={{ textAlign: "left" }}>{nombres ? "Operador" : "Equipo"}</div>
+          {dias.map((d) => {
+            const sem = DISP_SEM[new Date(mes.y, mes.m, d).getDay()];
+            return <div key={d} className={"dm-h" + (dispKey(mes.y, mes.m, d) === hoyK ? " hoy" : "")}>{d}<small>{sem}</small></div>;
+          })}
+          <div className="dm-h" style={{ textAlign: "right" }}>% mes</div>
+          {porUnidad.map((x) => (
+            <React.Fragment key={x.u}>
+              <div className="dm-u" title={x.u}>{x.u}</div>
+              {dias.map((d) => {
+                const k = dispKey(mes.y, mes.m, d);
+                const futuro = d > ult;
+                const on = !futuro && fs(x.u, k);
+                const cls = "dm-c " + (futuro ? "fut" : on ? "fs" : "ok") + (k === hoyK ? " hoy" : "") + (editMode && !futuro ? " ed" : "");
+                const tt = x.u + " · " + d + " de " + MESES_LARGO[mes.m] + (futuro ? "" : on ? (nombres ? " · no disponible" : " · fuera de servicio") : " · disponible");
+                return futuro || !editMode
+                  ? <div key={d} className={cls} title={tt}>{on ? "✕" : ""}</div>
+                  : <button key={d} type="button" className={cls} title={tt + " (clic para cambiar)"} onClick={() => alternar(x.u, d)}>{on ? "✕" : ""}</button>;
+              })}
+              <div className={"dm-p" + (x.pct != null && x.pct < 90 ? " bajo" : "")}>{fmtPctDisp(x.pct)}</div>
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+      {editMode && <div className="dm-nota">Los días fuera de servicio se marcan solos desde la fecha de paro de la tabla. Haz clic en una celda para corregirla (✕ ↔ disponible).</div>}
+    </div>
+  );
+}
+
+function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia, catalogo, claveIncidencias, renderGrafica }) {
   const cat = catalogo || FLOTA_CATALOGO;
   const rows = sincronizarFlota(rowsIn, cat);
   const [incidencias, saveIncidencias] = useSharedData(claveIncidencias || "cominvi-mantenimiento-incidencias-v1", []);
@@ -7719,6 +7968,9 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} incidencias={incidencias} onSaveIncidencias={saveIncidencias} catalogo={cat} />
       </div>
 
+      {renderGrafica ? (
+        <div className="mant-panel">{renderGrafica(rows)}</div>
+      ) : (
       <div className="mant-panel">
         <div className="mant-panel-head">
           <div className="mant-panel-title">{tituloGrafica || "Comportamiento de la flotilla"}</div>
@@ -7756,6 +8008,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
           </ResponsiveContainer>
         </div>
       </div>
+      )}
 
     </div>
   );
@@ -8856,7 +9109,7 @@ function App() {
   } else if (activeItem.id === "mantenimiento") {
     renderContent = <MantenimientoPanel rows={mantenimientoRows} onSave={saveMantenimientoRows} editMode={editMode} />;
   } else if (activeItem.id === "capricornio") {
-    renderContent = <MantenimientoPanel rows={capriFlotaRows} onSave={saveCapriFlotaRows} editMode={editMode} catalogo={FLOTA_CAPRI} claveIncidencias="cominvi-capricornio-incidencias-v1" tituloGrafica="Disponibilidad de camiones y operadores" />;
+    renderContent = <MantenimientoPanel rows={capriFlotaRows} onSave={saveCapriFlotaRows} editMode={editMode} catalogo={FLOTA_CAPRI} claveIncidencias="cominvi-capricornio-incidencias-v1" renderGrafica={(rs) => <CapriDisponibilidadMes rows={rs} catalogo={FLOTA_CAPRI} editMode={editMode} />} />;
   } else if (activeItem.id === "mecanica") {
     renderContent = (
       <MecanicaRocasPanel
