@@ -5539,15 +5539,6 @@ const DEFAULT_MANTENIMIENTO = [
   { familia: "Equipo Auxiliar", disp: 6, fs: 1, economico: "MOT-04", mp: false, falla: true, motivo: "Tandem con huelgo", estatus: "Se solicitan partes", avance: 30, dias: 93, fecha: "2026-06-18", hEstatus: false, hDias: false },
 ];
 
-const DEFAULT_CAPRICORNIO = [
-  { familia: "Camiones", disp: 4, fs: 6, economico: "CA-457", mp: false, falla: true, motivo: "Falla en sistema de dirección", estatus: "Se genera requisición por partes dañadas y limpieza", avance: 70, dias: 22, fecha: "2026-08-28", hEstatus: false, hDias: false },
-  { familia: "Camiones", disp: 4, fs: 6, economico: "CA-469", mp: false, falla: true, motivo: "Rótula cilindro dirección; eje frontal; transmisión", estatus: "Se puebla personal para reemplazar eje", avance: 30, dias: 9, fecha: "2026-08-28", hEstatus: false, hDias: false },
-  { familia: "Camiones", disp: 4, fs: 6, economico: "CA-472", mp: false, falla: true, motivo: "Falla diesel (limpiar sistema)", estatus: "Se puebla personal para atender", avance: 0, dias: 0, fecha: "2026-08-28", hEstatus: false, hDias: false },
-  { familia: "Camiones", disp: 4, fs: 6, economico: "CA-456", mp: false, falla: true, motivo: "Joystick levante/volteo dañado", estatus: "Se puebla personal para atender", avance: 0, dias: 0, fecha: "2026-08-28", hEstatus: false, hDias: false },
-  { familia: "Volteos", disp: 0, fs: 0, economico: "", mp: false, falla: false, motivo: "** Flotilla disponible **", estatus: "", avance: null, dias: null, fecha: "", hEstatus: false, hDias: false },
-  { familia: "Trompos", disp: 4, fs: 1, economico: "", mp: false, falla: true, motivo: "Bomba hidráulica dañada", estatus: "Perforadora reparada; bomba pendiente: REQ-8018 (pte. aut. almacén)", avance: 0, dias: 0, fecha: "2026-08-28", hEstatus: false, hDias: false },
-];
-
 // =============================================================================
 // MECÁNICA DE ROCAS
 // =============================================================================
@@ -6851,8 +6842,8 @@ function MecanicaRocasPanel({ rows, onSave, finalizadas, onSaveFinalizadas, edit
   );
 }
 
-function contarEconomicosFamilia(rows, familia) {
-  const flota = flotaDeFamilia(familia);
+function contarEconomicosFamilia(rows, familia, cat) {
+  const flota = flotaDeFamilia(familia, cat);
   const vistos = new Set();
   rows.forEach((r) => {
     if (r.familia !== familia) return;
@@ -6864,13 +6855,13 @@ function contarEconomicosFamilia(rows, familia) {
   return vistos.size;
 }
 
-function resumenFlotilla(rows) {
+function resumenFlotilla(rows, cat) {
   const map = new Map();
   rows.forEach((r) => {
     if (!map.has(r.familia)) map.set(r.familia, { familia: r.familia, disp: r.disp });
   });
   return Array.from(map.values()).map((f) => {
-    const fs = contarEconomicosFamilia(rows, f.familia);
+    const fs = contarEconomicosFamilia(rows, f.familia, cat);
     return { ...f, fs, total: f.disp + fs };
   });
 }
@@ -6891,68 +6882,6 @@ function MantenimientoTooltip({ active, payload, label }) {
   );
 }
 
-// Paretos de demoras (apilados por responsable: CoMinVi / Cliente). "vitales" = barras sólidas hasta cruzar el 80 %; el resto se ve tenue.
-// Los valores CoMinVi/Cliente de cada barra se tomaron de las gráficas compartidas (aproximado a 0.1 h).
-const PARETO_DEMORAS_DEFAULT = {"paretos": [{"id": "causas", "titulo": "Demoras de F2M", "sub": "Camiones · 1 al 17 de noviembre de 2026", "detalle": "162 eventos · 148.0 h · Responsable: CoMinVi 65% / Cliente 35%", "vitales": 3, "items": [{"n": "Esperando pala", "cm": 56.8, "cl": 0.0}, {"n": "Obstrucción acceso/rampas", "cm": 17.3, "cl": 33.9}, {"n": "Causas externas", "cm": 0.6, "cl": 15.7}, {"n": "Liberación de área", "cm": 8.3, "cl": 0.0}, {"n": "Accidente", "cm": 7.6, "cl": 0.0}, {"n": "Falta de ventilación", "cm": 3.1, "cl": 0.6}, {"n": "Equipo cautivo", "cm": 2.4, "cl": 0.0}, {"n": "Condición de roca", "cm": 0.0, "cl": 1.0}, {"n": "Inspección terceros", "cm": 0.0, "cl": 0.6}, {"n": "Emergencia", "cm": 0.2, "cl": 0.0}]}, {"id": "categorias", "titulo": "Demoras del COM", "sub": "Reportadas por operadores · 1 al 16 de noviembre de 2026", "detalle": "121 eventos · 366.0 h · Responsable: CoMinVi 39% / Cliente 61%", "vitales": 8, "items": [{"n": "Scoop F/S", "cm": 77.9, "cl": 0.0}, {"n": "Agua / camino", "cm": 9.6, "cl": 58.9}, {"n": "Servicios / fugas", "cm": 0.5, "cl": 33.8}, {"n": "Cuartones", "cm": 0.0, "cl": 32.0}, {"n": "Cambio de circuito", "cm": 0.0, "cl": 27.9}, {"n": "Ventilación / gases", "cm": 0.0, "cl": 26.6}, {"n": "Tope cargado / voladura", "cm": 9.8, "cl": 15.6}, {"n": "Traslado de Scoop", "cm": 16.9, "cl": 8.2}, {"n": "Obstrucción de rampa", "cm": 12.4, "cl": 4.4}, {"n": "Geomecánica / terreno", "cm": 0.0, "cl": 14.8}, {"n": "Prioridad BL", "cm": 11.7, "cl": 0.0}, {"n": "Ingreso tardío", "cm": 2.2, "cl": 0.5}, {"n": "Camiones fuera de ciclo", "cm": 0.7, "cl": 0.6}, {"n": "Energía eléctrica", "cm": 0.0, "cl": 0.9}]}]};
-
-function ParetoDemorasPanel({ data }) {
-  const d = data && data.paretos ? data : PARETO_DEMORAS_DEFAULT;
-  const AZUL = "#2A76D6", VERDE = "#1BB07A", NARANJA = "#E8652F";
-  const partir = (txt) => { const w = String(txt).split(" "); if (w.length < 2) return [txt]; let best = 1, dif = 1e9; for (let i = 1; i < w.length; i++) { const x = Math.abs(w.slice(0, i).join(" ").length - w.slice(i).join(" ").length); if (x < dif) { dif = x; best = i; } } return [w.slice(0, best).join(" "), w.slice(best).join(" ")]; };
-  const TickX = ({ x, y, payload }) => (
-    <text x={x} y={y + 14} textAnchor="middle" fontSize={11} fill="#6B7785">
-      {partir(payload.value).map((l, i) => <tspan key={i} x={x} dy={i ? 13 : 0}>{l}</tspan>)}
-    </text>
-  );
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 18, height: "100%", minHeight: 0, alignContent: "start" }}>
-      {d.paretos.map((P) => {
-        const total = P.items.reduce((a, x) => a + x.cm + x.cl, 0);
-        let acum = 0;
-        const rows = P.items.map((x, i) => {
-          const t = x.cm + x.cl; acum += t;
-          return { n: x.n, cm: x.cm / total * 100, cl: x.cl / total * 100, tot: t, acum: i === P.items.length - 1 ? 100 : acum / total * 100, vital: i < P.vitales };
-        });
-        const LabelTotal = ({ x, y, width, index }) => (
-          <text x={x + width / 2} y={y - 8} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="#16202E" stroke="#FFFFFF" strokeWidth={3} paintOrder="stroke">{rows[index] ? rows[index].tot.toFixed(1) + " h" : ""}</text>
-        );
-        return (
-          <div className="panel" key={P.id} style={{ padding: "16px 20px", height: "auto" }}>
-            <div className="panel-head" style={{ marginBottom: 6 }}>
-              <div className="panel-title">{P.titulo}</div>
-              <div className="panel-caption">{P.sub}</div>
-              <div className="panel-caption">{P.detalle} · barras tenues = causas triviales (después del 80%)</div>
-            </div>
-            <div style={{ height: 400 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={rows} margin={{ top: 26, right: 12, bottom: 6, left: 4 }}>
-                  <CartesianGrid stroke="#E7ECF2" vertical={false} />
-                  <XAxis dataKey="n" interval={0} height={52} tick={<TickX />} tickLine={false} axisLine={{ stroke: "#D5DCE5" }} />
-                  <YAxis domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 100]} tickFormatter={(v) => v + "%"} tick={{ fontSize: 11, fill: "#6B7785" }} tickLine={false} axisLine={false}
-                    label={{ value: "% de horas de demora", angle: -90, position: "insideLeft", offset: 10, style: { fontSize: 11, fill: "#6B7785", textAnchor: "middle" } }} />
-                  <ReferenceLine y={80} stroke="#8492A6" strokeDasharray="5 4" label={{ value: "80%", position: "right", fontSize: 11, fill: "#6B7785" }} />
-                  <Tooltip formatter={(v, name, pr) => name === "% acumulado" ? [v.toFixed(1) + "%", name] : [(v * total / 100).toFixed(1) + " h", name]} />
-                  <Legend layout="vertical" align="right" verticalAlign="middle" iconType="rect" wrapperStyle={{ fontSize: 12.5 }} />
-                  <Bar dataKey="cm" name="CoMinVi" stackId="r" maxBarSize={56} isAnimationActive animationDuration={900}>
-                    {rows.map((r, i) => <Cell key={i} fill={AZUL} fillOpacity={r.vital ? 1 : 0.3} />)}
-                  </Bar>
-                  <Bar dataKey="cl" name="Cliente" stackId="r" maxBarSize={56} isAnimationActive animationDuration={900}>
-                    {rows.map((r, i) => <Cell key={i} fill={VERDE} fillOpacity={r.vital ? 1 : 0.3} />)}
-                    <LabelList dataKey="cl" content={LabelTotal} />
-                  </Bar>
-                  <Line type="linear" dataKey="acum" name="% acumulado" stroke={NARANJA} strokeWidth={2.2} dot={{ r: 3.5, fill: NARANJA, stroke: NARANJA }} isAnimationActive animationDuration={1100}>
-                    <LabelList dataKey="acum" content={({ x, y, value }) => (value < 90 ? <text x={x + 30} y={y + 4} textAnchor="start" fontSize={11} fontWeight={600} fill="#A8431A" stroke="#FFFFFF" strokeWidth={3} paintOrder="stroke">{Math.round(value) + "%"}</text> : null)} />
-                  </Line>
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 // Catálogo de equipos por familia (en el orden en que se muestran). Disponibles = total de la familia − equipos fuera de servicio,
 // calculado automáticamente; el equipo se elige de una lista. "alias" son otros nombres con los que puede venir la familia guardada.
 const FLOTA_CATALOGO = [
@@ -6967,16 +6896,16 @@ const FLOTA_CATALOGO = [
   { nombre: "Retro", alias: ["retro", "retros", "retroexcavadora", "retroexcavadoras"], equipos: ["RETRO-42", "RETRO-44", "RETRO-52", "RETRO-53", "RETRO-56", "RETRO-60"] },
   { nombre: "Equipos Auxiliares", alias: ["equiposauxiliares", "equipoauxiliar", "equiposauxiliar"], equipos: ["TIJERA-14", "TELEHANDLER-10", "PLD-01", "MC-1", "MC-2", "MOTO-4", "VT-352"] },
 ];
-function entradaFlota(nombre) {
+function entradaFlota(nombre, cat = FLOTA_CATALOGO) {
   const k = String(nombre || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
-  return FLOTA_CATALOGO.find((e) => e.alias.includes(k)) || null;
+  return cat.find((e) => e.alias.includes(k)) || null;
 }
-function flotaDeFamilia(nombre) {
-  const e = entradaFlota(nombre);
+function flotaDeFamilia(nombre, cat) {
+  const e = entradaFlota(nombre, cat);
   return e ? e.equipos : null;
 }
-function opcionesFamilia(familia, extra) {
-  return flotaDeFamilia(familia) || (extra && extra[familia]) || null;
+function opcionesFamilia(familia, extra, cat) {
+  return flotaDeFamilia(familia, cat) || (extra && extra[familia]) || null;
 }
 // Si el económico guardado no coincide con la lista pero el número es el mismo y es único en la familia (JUM-128 → JL-128), lo corrige
 function canonEconomico(en, eco) {
@@ -6993,28 +6922,39 @@ function canonEconomico(en, eco) {
 }
 // Deja las filas con el nombre de familia de la lista, completa las familias que falten, las ordena como el catálogo
 // y recalcula "disp" (total − fuera de servicio) de cada una
-function sincronizarFlota(rows) {
+function sincronizarFlota(rows, cat = FLOTA_CATALOGO) {
   let out = rows.map((r) => {
-    const en = entradaFlota(r.familia);
+    const en = entradaFlota(r.familia, cat);
     if (!en) return r;
     const eco = canonEconomico(en, r.economico);
     return en.nombre === r.familia && eco === r.economico ? r : { ...r, familia: en.nombre, economico: eco };
   });
-  FLOTA_CATALOGO.forEach((en) => {
+  cat.forEach((en) => {
     if (!out.some((r) => r.familia === en.nombre)) {
       out = [...out, { familia: en.nombre, disp: en.equipos.length, fs: 0, economico: "", mp: false, falla: false, motivo: "", estatus: "", avance: null, dias: null, fecha: "", hEstatus: false, hDias: false }];
     }
   });
-  const orden = (f) => { const i = FLOTA_CATALOGO.findIndex((e) => e.nombre === f); return i < 0 ? 999 : i; };
+  const orden = (f) => { const i = cat.findIndex((e) => e.nombre === f); return i < 0 ? 999 : i; };
   out = out.map((r, i) => ({ r, i })).sort((a, b) => orden(a.r.familia) - orden(b.r.familia) || a.i - b.i).map((x) => x.r);
   const disp = {};
-  FLOTA_CATALOGO.forEach((en) => { disp[en.nombre] = Math.max(0, en.equipos.length - contarEconomicosFamilia(out, en.nombre)); });
+  cat.forEach((en) => { disp[en.nombre] = Math.max(0, en.equipos.length - contarEconomicosFamilia(out, en.nombre, cat)); });
   return out.map((r) => (disp[r.familia] != null && r.disp !== disp[r.familia] ? { ...r, disp: disp[r.familia] } : r));
 }
 function hoyIso() {
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
+
+// Capricornio: familia Camión (CA-453 … CA-472, sin 467 ni 468) y lista de Operadores, con la misma tabla y comportamiento que Mantenimiento.
+// "etq" cambia solo los textos que dependen de la familia.
+const FLOTA_CAPRI = [
+  { nombre: "Camión", alias: ["camion", "camiones"], equipos: ["CA-453", "CA-454", "CA-455", "CA-456", "CA-457", "CA-458", "CA-459", "CA-460", "CA-461", "CA-462", "CA-463", "CA-464", "CA-465", "CA-466", "CA-469", "CA-470", "CA-471", "CA-472"] },
+  {
+    nombre: "Operadores", alias: ["operadores", "operador"],
+    equipos: ["RENATO ZUÑIGA", "LUIS MARTINEZ", "FERNANDO BRISEÑO", "FRANCISCO JAVIER MOLINA", "OSCAR RAMIREZ", "MANUEL MARTINEZ", "EDUARDO RUBALCABA", "PABLO VILLA", "ROGELIO CASTAÑÓN", "CRISTIAN HERNANDEZ", "VICTOR MARTINEZ", "MIGUEL MACIAS", "AXEL NAVA", "ANDRES SANTA CRUZ", "JUAN MARIN", "MANUEL SONORA"],
+    etq: { nombres: true, col: "Operador", kpiFs: "No disponibles", pct: "de los operadores disponibles", add: "+ Agregar operador", modalTitulo: "Agregar operador no disponible", q1: "¿Qué operador es?", sel: "Selecciona el operador…", todos: "Todos los operadores ya están como no disponibles.", ph: "Nombre del operador", vaciaT: "Operadores completos", vaciaS: "Sin operadores no disponibles" },
+  },
+];
 
 // Campo de texto con recuadro ampliado: al hacer clic se abre un cuadro grande para ver todo lo que se escribe
 function MantTexto({ value, onChange, titulo, placeholder }) {
@@ -7144,7 +7084,7 @@ function MantFecha({ value, onChange, className, titulo }) {
 }
 
 // Ventana para agregar un equipo fuera de servicio: pregunta falla, motivo, estatus, avance y fecha de paro
-function MantNuevoRegistro({ familia, base, usados, onCancel, onSave }) {
+function MantNuevoRegistro({ familia, base, usados, onCancel, onSave, etq = {} }) {
   const libres = base ? base.filter((o) => !usados.includes(o)) : null;
   const [eco, setEco] = useState("");
   const [falla, setFalla] = useState(true);
@@ -7162,21 +7102,21 @@ function MantNuevoRegistro({ familia, base, usados, onCancel, onSave }) {
   return ReactDOM.createPortal(
     <div className="mn-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div className="mn-box" role="dialog" aria-modal="true">
-        <div className="mn-head"><small>Agregar equipo fuera de servicio</small><b>{familia}</b></div>
+        <div className="mn-head"><small>{etq.modalTitulo || "Agregar equipo fuera de servicio"}</small><b>{familia}</b></div>
         <div className="mn-body">
           <label className="mn-q">
-            <span>1. ¿Qué equipo es?</span>
+            <span>1. {etq.q1 || "¿Qué equipo es?"}</span>
             {libres ? (
               libres.length === 0 ? (
-                <div className="mn-warn">Todos los equipos de esta familia ya están fuera de servicio.</div>
+                <div className="mn-warn">{etq.todos || "Todos los equipos de esta familia ya están fuera de servicio."}</div>
               ) : (
                 <select className="mn-in" value={eco} onChange={(e) => setEco(e.target.value)} autoFocus>
-                  <option value="">Selecciona el equipo…</option>
+                  <option value="">{etq.sel || "Selecciona el equipo…"}</option>
                   {libres.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               )
             ) : (
-              <input className="mn-in" value={eco} onChange={(e) => setEco(e.target.value)} placeholder="Número económico" autoFocus />
+              <input className="mn-in" value={eco} onChange={(e) => setEco(e.target.value)} placeholder={etq.ph || "Número económico"} autoFocus />
             )}
           </label>
           <div className="mn-q">
@@ -7231,7 +7171,9 @@ function diasDesdeParo(iso) {
 }
 
 // Tabla de equipos fuera de servicio: una familia a la vez, con carrusel infinito (flechas ▲ ▼, teclado y lista lateral)
-function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, economicoOptionsPorFamilia, incidencias, onSaveIncidencias }) {
+function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, economicoOptionsPorFamilia, incidencias, onSaveIncidencias, catalogo }) {
+  const cat = catalogo || FLOTA_CATALOGO;
+  const etqDe = (fam) => { const en = entradaFlota(fam, cat); return (en && en.etq) || {}; };
   const fams = [];
   rows.forEach((r, i) => {
     let f = fams.find((x) => x.familia === r.familia);
@@ -7281,13 +7223,13 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
 
   if (n === 0) return <div style={{ padding: 24, color: "#8492A6" }}>Sin familias registradas.</div>;
 
-  const fsDe = (f) => contarEconomicosFamilia(rows, f.familia);
+  const fsDe = (f) => contarEconomicosFamilia(rows, f.familia, cat);
   const dirCls = st.dir > 0 ? "dn" : "up";
 
   const renderFila = (i, k, ghost) => {
     const r = rows[i];
     const edit = editMode && !ghost;
-    const baseOpts = opcionesFamilia(r.familia, economicoOptionsPorFamilia);
+    const baseOpts = opcionesFamilia(r.familia, economicoOptionsPorFamilia, cat);
     let opts = null;
     if (baseOpts) {
       const usados = new Set(rows.filter((x, j) => j !== i && x.familia === r.familia).map((x) => (x.economico || "").trim()).filter(Boolean));
@@ -7308,8 +7250,8 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
             )
           ) : (
             r.economico ? (
-              <span className={"mc-eco" + (flotaDeFamilia(r.familia) && !flotaDeFamilia(r.familia).some((x) => x.toUpperCase() === r.economico.trim().toUpperCase()) ? " fuera" : "")}
-                title={flotaDeFamilia(r.familia) && !flotaDeFamilia(r.familia).some((x) => x.toUpperCase() === r.economico.trim().toUpperCase()) ? "No está en la lista de equipos de esta familia; no cuenta en los totales" : undefined}>{r.economico}</span>
+              <span className={"mc-eco" + (flotaDeFamilia(r.familia, cat) && !flotaDeFamilia(r.familia, cat).some((x) => x.toUpperCase() === r.economico.trim().toUpperCase()) ? " fuera" : "")}
+                title={flotaDeFamilia(r.familia, cat) && !flotaDeFamilia(r.familia, cat).some((x) => x.toUpperCase() === r.economico.trim().toUpperCase()) ? "No está en la lista de esta familia; no cuenta en los totales" : undefined}>{r.economico}</span>
             ) : null
           )}
         </div>
@@ -7385,10 +7327,11 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
     const tot = disp + fs;
     const pct = tot > 0 ? Math.round((disp / tot) * 100) : 0;
     const edit = editMode && !ghost;
-    const flota = flotaDeFamilia(f.familia);
+    const flota = flotaDeFamilia(f.familia, cat);
+    const etq = etqDe(f.familia);
     const vacia = !edit && f.idx.every((i) => !(rows[i].economico || "").trim());
     return (
-      <div className="mc-card">
+      <div className={"mc-card" + (etq.nombres ? " mc-nom" : "")}>
         <div className="mc-side">
           <div className="mc-fam" style={{ fontSize: (() => { const L = Math.max(...String(f.familia).split(" ").map((w) => w.length)); return L >= 10 ? "2.2em" : L >= 8 ? "2.6em" : "3em"; })() }}>{f.familia}</div>
           <div className="mc-kpis">
@@ -7400,23 +7343,23 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
               </b>
               <span>Disponibles{flota ? " de " + flota.length : ""}</span>
             </div>
-            <div className="mc-kpi bad"><b>{fs}</b><span>Fuera de servicio</span></div>
+            <div className="mc-kpi bad"><b>{fs}</b><span>{etq.kpiFs || "Fuera de servicio"}</span></div>
           </div>
           <div className="mc-avail">
             <div className="mc-avail-bar"><i style={{ width: pct + "%" }} /></div>
-            <span>{pct}% de la flotilla disponible</span>
+            <span>{pct}% {etq.pct || "de la flotilla disponible"}</span>
           </div>
-          {edit && <button className="mc-add" onClick={() => setNuevo(f.familia)}>+ Agregar equipo</button>}
+          {edit && <button className="mc-add" onClick={() => setNuevo(f.familia)}>{etq.add || "+ Agregar equipo"}</button>}
         </div>
         <div className="mc-body">
           <div className="mc-scrollx">
             <div className={"mc-grid mc-head" + (edit ? " ed" : "")}>
-              <div>#Económico</div><div>Falla</div><div>Motivo</div><div>Estatus</div><div>Avance</div><div>Días F/S</div><div>Fecha de paro</div>{edit && <div />}
+              <div>{etq.col || "#Económico"}</div><div>Falla</div><div>Motivo</div><div>Estatus</div><div>Avance</div><div>Días F/S</div><div>Fecha de paro</div>{edit && <div />}
             </div>
             {vacia ? (
               <div className="mc-empty" style={ghost ? undefined : { animationDelay: "200ms" }}>
                 <span className="mc-ok">✓</span>
-                <div><b>Flotilla disponible</b><small>Sin unidades fuera de servicio en esta familia</small></div>
+                <div><b>{etq.vaciaT || "Flotilla disponible"}</b><small>{etq.vaciaS || "Sin unidades fuera de servicio en esta familia"}</small></div>
               </div>
             ) : f.idx.map((i, k) => renderFila(i, k, ghost))}
           </div>
@@ -7458,7 +7401,8 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
       {nuevo && (
         <MantNuevoRegistro
           familia={nuevo}
-          base={opcionesFamilia(nuevo, economicoOptionsPorFamilia)}
+          base={opcionesFamilia(nuevo, economicoOptionsPorFamilia, cat)}
+          etq={etqDe(nuevo)}
           usados={rows.filter((r) => r.familia === nuevo).map((r) => (r.economico || "").trim()).filter(Boolean)}
           onCancel={() => setNuevo(null)}
           onSave={(reg) => { onAddRegistro(nuevo, reg); setNuevo(null); }}
@@ -7524,11 +7468,12 @@ function MantIncidencias({ familia, todas, onSave, editMode }) {
   );
 }
 
-function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia }) {
-  const rows = sincronizarFlota(rowsIn);
-  const [incidencias, saveIncidencias] = useSharedData("cominvi-mantenimiento-incidencias-v1", []);
-  const onSave = (nuevo) => onSaveRaw(sincronizarFlota(nuevo));
-  const resumen = resumenFlotilla(rows);
+function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia, catalogo, claveIncidencias }) {
+  const cat = catalogo || FLOTA_CATALOGO;
+  const rows = sincronizarFlota(rowsIn, cat);
+  const [incidencias, saveIncidencias] = useSharedData(claveIncidencias || "cominvi-mantenimiento-incidencias-v1", []);
+  const onSave = (nuevo) => onSaveRaw(sincronizarFlota(nuevo, cat));
+  const resumen = resumenFlotilla(rows, cat);
   const totalDisp = resumen.reduce((a, f) => a + f.disp, 0);
   const totalFs = resumen.reduce((a, f) => a + f.fs, 0);
 
@@ -7668,6 +7613,9 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mc-scrollx { flex: 1 1 auto; overflow-x: auto; display: flex; flex-direction: column; }
         .mc-grid { display: grid; grid-template-columns: 7.4em 4em minmax(9em,1.3fr) minmax(9em,1.3fr) 5.8em 5.6em 9.4em; min-width: 51.4em; align-items: center; }
         .mc-grid.ed { grid-template-columns: 8.4em 5em minmax(8em,1.2fr) minmax(8em,1.2fr) 8em 5.2em 10.6em 5.6em; min-width: 58em; gap: .5em; font-size: .9em; }
+        .mc-nom .mc-grid { grid-template-columns: 14em 4em minmax(9em,1.3fr) minmax(9em,1.3fr) 5.8em 5.6em 9.4em; min-width: 58em; }
+        .mc-nom .mc-grid.ed { grid-template-columns: 17.5em 5em minmax(8em,1.2fr) minmax(8em,1.2fr) 8em 5.2em 10.6em 5.6em; min-width: 68em; }
+        .mc-nom .mc-eco { white-space: normal; max-width: 100%; line-height: 1.25; }
         .mc-head { background: #16202E; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; text-align: center; padding: .8em 1em; gap: .6em; letter-spacing: .3px; }
         .mc-head > div { font-size: 1.15em; text-align: center; white-space: nowrap; }
         .mc-row { padding: .75em 1em; gap: .6em; border-bottom: 1px solid #DDE4EE; color: #334155; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
@@ -7768,7 +7716,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
       `}</style>
 
       <div className="mant-panel">
-        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} incidencias={incidencias} onSaveIncidencias={saveIncidencias} />
+        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} incidencias={incidencias} onSaveIncidencias={saveIncidencias} catalogo={cat} />
       </div>
 
       <div className="mant-panel">
@@ -8623,7 +8571,7 @@ const AGENDA = [
     id: "capricornio",
     numero: 7,
     titulo: "Capricornio",
-    subtitulo: "Pareto de demoras",
+    subtitulo: "Flotilla de camiones · Operadores",
     minutos: 3,
     Icon: MapPin,
   },
@@ -8765,7 +8713,7 @@ function App() {
   const [disparos1, saveDisparos1, , , resetDisparos1] = useSharedData("cominvi-disparos1-v1", DEFAULT_DISPAROS_1);
   const [disparos2, saveDisparos2, , , resetDisparos2] = useSharedData("cominvi-disparos2-v1", DEFAULT_DISPAROS_2);
   const [mantenimientoRows, saveMantenimientoRows, , , resetMantenimientoRows] = useSharedData("cominvi-mantenimiento-v1", DEFAULT_MANTENIMIENTO);
-  const [capricornioRows, saveCapricornioRows, , , resetCapricornioRows] = useSharedData("cominvi-capricornio-v1", DEFAULT_CAPRICORNIO);
+  const [capriFlotaRows, saveCapriFlotaRows] = useSharedData("cominvi-capricornio-flota-v1", []);
   const [mecanicaRocasRows, saveMecanicaRocasRows, , , resetMecanicaRocasRows] = useSharedData("cominvi-mecanica-rocas-v1", DEFAULT_MECANICA_ROCAS);
   const [mecanicaFinalizadas, saveMecanicaFinalizadas] = useSharedData("cominvi-mecanica-finalizadas-v1", []);
   const [equiposBL, saveEquiposBL, , , resetEquiposBL] = useSharedData("cominvi-equipos-bl-v1", DEFAULT_EQUIPOS_BL);
@@ -8908,7 +8856,7 @@ function App() {
   } else if (activeItem.id === "mantenimiento") {
     renderContent = <MantenimientoPanel rows={mantenimientoRows} onSave={saveMantenimientoRows} editMode={editMode} />;
   } else if (activeItem.id === "capricornio") {
-    renderContent = <ParetoDemorasPanel data={PARETO_DEMORAS_DEFAULT} />;
+    renderContent = <MantenimientoPanel rows={capriFlotaRows} onSave={saveCapriFlotaRows} editMode={editMode} catalogo={FLOTA_CAPRI} claveIncidencias="cominvi-capricornio-incidencias-v1" tituloGrafica="Disponibilidad de camiones y operadores" />;
   } else if (activeItem.id === "mecanica") {
     renderContent = (
       <MecanicaRocasPanel
