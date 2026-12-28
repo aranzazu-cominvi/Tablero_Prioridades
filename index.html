@@ -7171,7 +7171,7 @@ function diasDesdeParo(iso) {
 }
 
 // Tabla de equipos fuera de servicio: una familia a la vez, con carrusel infinito (flechas ▲ ▼, teclado y lista lateral)
-function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, economicoOptionsPorFamilia, incidencias, onSaveIncidencias, catalogo }) {
+function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, economicoOptionsPorFamilia, incidencias, onSaveIncidencias, catalogo, sinAgregar }) {
   const cat = catalogo || FLOTA_CATALOGO;
   const etqDe = (fam) => { const en = entradaFlota(fam, cat); return (en && en.etq) || {}; };
   const fams = [];
@@ -7349,7 +7349,7 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
             <div className="mc-avail-bar"><i style={{ width: pct + "%" }} /></div>
             <span>{pct}% {etq.pct || "de la flotilla disponible"}</span>
           </div>
-          {edit && <button className="mc-add" onClick={() => setNuevo(f.familia)}>{etq.add || "+ Agregar equipo"}</button>}
+          {edit && !sinAgregar && <button className="mc-add" onClick={() => setNuevo(f.familia)}>{etq.add || "+ Agregar equipo"}</button>}
         </div>
         <div className="mc-body">
           <div className="mc-scrollx">
@@ -7730,7 +7730,7 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta }) {
   );
 }
 
-function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia, catalogo, claveIncidencias, renderGrafica }) {
+function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia, catalogo, claveIncidencias, renderGrafica, sinAgregar }) {
   const cat = catalogo || FLOTA_CATALOGO;
   const [alta, setAlta] = useState(null); // alta de un equipo pedida desde la gráfica: { familia, eco, fecha }
   const rows = sincronizarFlota(rowsIn, cat);
@@ -7979,7 +7979,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
       `}</style>
 
       <div className="mant-panel">
-        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} incidencias={incidencias} onSaveIncidencias={saveIncidencias} catalogo={cat} />
+        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} incidencias={incidencias} onSaveIncidencias={saveIncidencias} catalogo={cat} sinAgregar={sinAgregar} />
       </div>
 
       {renderGrafica ? (
@@ -9135,7 +9135,7 @@ function App() {
   } else if (activeItem.id === "mantenimiento") {
     renderContent = <MantenimientoPanel rows={mantenimientoRows} onSave={saveMantenimientoRows} editMode={editMode} />;
   } else if (activeItem.id === "capricornio") {
-    renderContent = <MantenimientoPanel rows={capriFlotaRows} onSave={saveCapriFlotaRows} editMode={editMode} catalogo={FLOTA_CAPRI} claveIncidencias="cominvi-capricornio-incidencias-v1" renderGrafica={(rs, alta) => <CapriDisponibilidadMes rows={rs} catalogo={FLOTA_CAPRI} editMode={editMode} onAlta={alta} />} />;
+    renderContent = <MantenimientoPanel rows={capriFlotaRows} onSave={saveCapriFlotaRows} editMode={editMode} catalogo={FLOTA_CAPRI} claveIncidencias="cominvi-capricornio-incidencias-v1" sinAgregar renderGrafica={(rs, alta) => <CapriDisponibilidadMes rows={rs} catalogo={FLOTA_CAPRI} editMode={editMode} onAlta={alta} />} />;
   } else if (activeItem.id === "mecanica") {
     renderContent = (
       <MecanicaRocasPanel
