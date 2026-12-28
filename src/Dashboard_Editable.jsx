@@ -4944,18 +4944,6 @@ function OperacionDashboard({ acarreoData, onSaveAcarreo, demorasData, onSaveDem
             </button>
           );
         })}
-        <button
-          className={`tab-btn ${active === "operadores" ? "active" : ""}`}
-          onClick={() => setActive("operadores")}
-        >
-          Obras retenidas
-        </button>
-        <button
-          className={`tab-btn ${active === "demoras" ? "active" : ""}`}
-          onClick={() => setActive("demoras")}
-        >
-          Demoras
-        </button>
         {Object.entries(APPS_OPERACION).map(([key, a]) => (
           <button key={key} className={`tab-btn ${active === key ? "active" : ""}`} onClick={() => setActive(key)}>
             {a.tab}
@@ -4965,13 +4953,6 @@ function OperacionDashboard({ acarreoData, onSaveAcarreo, demorasData, onSaveDem
 
       {APPS_OPERACION[active] ? (
         <AppExternaPanel app={APPS_OPERACION[active]} />
-      ) : active === "operadores" ? (
-        <ObrasRetenidasPanel data={obrasRetenidas} onSave={onSaveObrasRetenidas} editMode={editMode} />
-      ) : active === "demoras" ? (
-        <>
-          <CargaDemorasPanel existentes={demorasData} onApply={(p) => onSaveDemoras(p.rows)} />
-          <DemorasPanel rows={demorasData} />
-        </>
       ) : (
       <>
       <div className="dash-body">
