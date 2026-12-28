@@ -9215,18 +9215,6 @@ function App() {
   const [blTurnos, saveBlTurnos, , , resetBlTurnos] = useSharedData("cominvi-bl-turnos-v1", BL_TURNOS_DEFAULT);
   const [blMotivos, saveBlMotivos] = useSharedData("cominvi-bl-motivos-v1", {});
 
-  const [syncing, setSyncing] = useState(false);
-  async function sincronizarConExcel() {
-    setSyncing(true);
-    // Solo Operación: Desarrollo, Mineral, Tepetate, CRF, RF, Barrenación Larga y Obras críticas.
-    // Seguridad, Mantenimiento, Capricornio, Mecánica de rocas y Costos NUNCA se tocan aquí.
-    await Promise.all([
-      resetRubrosData(), resetResumenSeries(), resetObrasRows(), resetTurno1(), resetTurno2(), resetTurnosFecha(), resetDisparos1(), resetDisparos2(),
-      resetEquiposBL(), resetExistenciasBL(), resetExtraccionBL(), resetBlTurnos(),
-    ]);
-    setSyncing(false);
-  }
-
   useEffect(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
     if (running) {
@@ -9787,16 +9775,6 @@ function App() {
           >
             {editMode ? "Salir del modo edición" : "Modo edición (captura compartida)"}
           </button>
-          {editMode && (
-            <button
-              className="mv-timer-btn"
-              style={{ justifyContent: "center", background: "#2E6FC4", color: "#FFFFFF", borderColor: "#2E6FC4" }}
-              onClick={sincronizarConExcel}
-              disabled={syncing}
-            >
-              {syncing ? "Sincronizando…" : "⟳ Forzar sincronización con Excel"}
-            </button>
-          )}
         </div>
       </aside>
 
