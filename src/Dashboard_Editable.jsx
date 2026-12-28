@@ -7187,7 +7187,7 @@ function diasDesdeParo(iso) {
 }
 
 // Tabla de equipos fuera de servicio: una familia a la vez, con carrusel infinito (flechas ▲ ▼, teclado y lista lateral)
-function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, economicoOptionsPorFamilia }) {
+function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, economicoOptionsPorFamilia, incidencias, onSaveIncidencias }) {
   const fams = [];
   rows.forEach((r, i) => {
     let f = fams.find((x) => x.familia === r.familia);
@@ -7376,6 +7376,7 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
               </div>
             ) : f.idx.map((i, k) => renderFila(i, k, ghost))}
           </div>
+          <MantIncidencias familia={f.familia} todas={incidencias} onSave={onSaveIncidencias} editMode={edit} />
         </div>
       </div>
     );
@@ -7423,33 +7424,33 @@ function MantCarrusel({ rows, editMode, updateCell, onAddRegistro, deleteFila, e
   );
 }
 
-// Incidencias de mantenimiento: notas libres con fecha. Si no hay ninguna con texto, la sección no se muestra (salvo en modo edición)
-function MantIncidencias({ items, onSave, editMode }) {
+// Incidencias de una familia: notas libres con fecha que se muestran al pie de su tarjeta. Si no hay ninguna con texto, no se muestra nada (salvo en modo edición)
+function MantIncidencias({ familia, todas, onSave, editMode }) {
   const [nuevoId, setNuevoId] = useState(null);
-  const lista = Array.isArray(items) ? items : [];
-  const visibles = lista.filter((n) => (n.texto || "").trim());
+  const lista = Array.isArray(todas) ? todas : [];
+  const mias = lista.filter((n) => !n.familia || n.familia === familia);
+  const visibles = mias.filter((n) => (n.texto || "").trim());
   if (!editMode && visibles.length === 0) return null;
   const upd = (id, campo, valor) => onSave(lista.map((n) => (n.id === id ? { ...n, [campo]: valor } : n)));
   const agregar = () => {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     setNuevoId(id);
-    onSave([{ id, texto: "", fecha: hoyIso() }, ...lista]);
+    onSave([{ id, texto: "", fecha: hoyIso(), familia }, ...lista]);
   };
   const quitar = (id) => onSave(lista.filter((n) => n.id !== id));
   const fmt = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "");
-  const mostrar = editMode ? lista : visibles;
+  const mostrar = editMode ? mias : visibles;
   return (
-    <div className="mant-panel mi-wrap">
+    <div className="mi-wrap">
       <div className="mi-head">
         <div className="mi-title"><span className="mi-dot" />Incidencias{visibles.length > 0 && <em>{visibles.length}</em>}</div>
+        {editMode && mostrar.length === 0 && <span className="mi-vacio">Sin incidencias en esta familia; mientras no haya, no se muestra en la presentación</span>}
         {editMode && <button type="button" className="mc-add" onClick={agregar}>+ Agregar incidencia</button>}
       </div>
-      {mostrar.length === 0 ? (
-        <div className="mi-vacio">Sin incidencias. Mientras no haya ninguna, esta sección no se muestra en la presentación.</div>
-      ) : (
+      {mostrar.length > 0 && (
         <div className="mi-grid">
           {mostrar.map((n, k) => (
-            <div key={n.id} className="mi-nota" style={{ animationDelay: Math.min(k, 8) * 70 + "ms" }}>
+            <div key={n.id} className="mi-nota" style={{ animationDelay: 250 + Math.min(k, 8) * 70 + "ms" }}>
               {editMode ? (
                 <>
                   <div className="mi-fila">
@@ -7619,8 +7620,8 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mc-avail span { display: block; font-size: .8em; color: #B7C5DB; margin-top: .5em; }
         .mc-add { border: none; cursor: pointer; align-self: flex-start; background: #2E6FC4; color: #fff; font-weight: 700; font-size: .9em; padding: .6em 1em; border-radius: .7em; box-shadow: 0 6px 16px rgba(46,111,196,.4); transition: transform .15s, box-shadow .15s; }
         .mc-add:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(46,111,196,.5); }
-        .mc-body { flex: 1; min-width: 0; display: flex; }
-        .mc-scrollx { flex: 1; overflow-x: auto; display: flex; flex-direction: column; }
+        .mc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .mc-scrollx { flex: 1 1 auto; overflow-x: auto; display: flex; flex-direction: column; }
         .mc-grid { display: grid; grid-template-columns: 7.4em 4em minmax(9em,1.3fr) minmax(9em,1.3fr) 5.8em 5.6em 8em; min-width: 50em; align-items: center; }
         .mc-grid.ed { grid-template-columns: 8.4em 5em minmax(8em,1.2fr) minmax(8em,1.2fr) 8em 5.2em 10.6em 5.6em; min-width: 58em; gap: .5em; font-size: .9em; }
         .mc-head { background: #16202E; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 1.15em; text-align: center; padding: .8em 1em; gap: .6em; letter-spacing: .3px; }
@@ -7694,12 +7695,13 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mf-foot { display: flex; justify-content: center; margin-top: 10px; }
         .mf-foot button { border: none; background: transparent; color: #2E6FC4; font-weight: 700; font-size: 14px; cursor: pointer; padding: 6px 14px; border-radius: 10px; font-family: inherit; }
         .mf-foot button:hover { background: #E3EEFB; }
-        .mi-wrap { font-size: clamp(14px, 1vw, 20px); border-top: 4px solid #F5A524; }
-        .mi-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; margin-bottom: 1em; }
-        .mi-title { display: flex; align-items: center; gap: .55em; font-family: 'Barlow Condensed', sans-serif; font-size: 1.7em; font-weight: 700; color: #16202E; }
+        .mi-wrap { padding: 1em 1.2em 1.2em; border-top: 3px solid #F5A524; background: linear-gradient(180deg, #FFFBEF, #FFFFFF 60%); }
+        .mi-head { display: flex; align-items: center; gap: 1em; margin-bottom: .8em; }
+        .mi-head .mc-add { margin-left: auto; padding: .45em .9em; font-size: .85em; }
+        .mi-title { display: flex; align-items: center; gap: .55em; font-family: 'Barlow Condensed', sans-serif; font-size: 1.45em; font-weight: 700; color: #16202E; white-space: nowrap; }
         .mi-title em { font-style: normal; font-family: 'Inter', sans-serif; font-size: .5em; font-weight: 700; background: #FFF1DC; color: #A8620B; border-radius: 20px; padding: .2em .7em; }
-        .mi-dot { width: .6em; height: .6em; border-radius: 50%; background: #F5A524; box-shadow: 0 0 0 .3em rgba(245,165,36,.25); }
-        .mi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19em, 1fr)); gap: 1em; }
+        .mi-dot { width: .5em; height: .5em; border-radius: 50%; background: #F5A524; box-shadow: 0 0 0 .25em rgba(245,165,36,.25); }
+        .mi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17em, 1fr)); gap: .9em; }
         .mi-nota { position: relative; background: linear-gradient(160deg, #FFFBEA, #FFF3CC); border: 1px solid #F3DFA2; border-left: 5px solid #F5A524; border-radius: .9em; padding: 1em 1.1em; box-shadow: 0 8px 20px rgba(180,120,0,.12); animation: mi-in .5s cubic-bezier(.22,1,.36,1) backwards; }
         @keyframes mi-in { from { opacity: 0; transform: translateY(18px) rotate(-1deg); } }
         .mi-fecha { display: inline-block; font-size: .8em; font-weight: 700; color: #A8620B; background: rgba(245,165,36,.2); border-radius: 20px; padding: .2em .75em; margin-bottom: .6em; }
@@ -7709,7 +7711,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         .mi-del { border: none; background: #C0392B; color: #fff; font-weight: 700; font-size: .75em; padding: .4em .8em; border-radius: 8px; cursor: pointer; }
         .mi-ta { width: 100%; box-sizing: border-box; border: 1.5px dashed #E0C268; background: rgba(255,255,255,.6); border-radius: .6em; padding: .6em .7em; font: inherit; font-size: 1.05em; line-height: 1.45; color: #3B3320; resize: vertical; }
         .mi-ta:focus { outline: none; border-style: solid; border-color: #F5A524; background: #fff; }
-        .mi-vacio { border: 2px dashed #E8D9A8; border-radius: .9em; padding: 1.4em; text-align: center; color: #8A7A4A; font-size: .95em; }
+        .mi-vacio { color: #A39463; font-size: .8em; }
         @media (prefers-reduced-motion: reduce) { .mi-nota { animation: none !important; } }
         @keyframes mn-fade { from { opacity: 0; } }
         @keyframes mn-pop { from { opacity: 0; transform: translateY(30px) scale(.94); } }
@@ -7718,7 +7720,7 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
       `}</style>
 
       <div className="mant-panel">
-        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} />
+        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} incidencias={incidencias} onSaveIncidencias={saveIncidencias} />
       </div>
 
       <div className="mant-panel">
@@ -7759,7 +7761,6 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
         </div>
       </div>
 
-      <MantIncidencias items={incidencias} onSave={saveIncidencias} editMode={editMode} />
     </div>
   );
 }
