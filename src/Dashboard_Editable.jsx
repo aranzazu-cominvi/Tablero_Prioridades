@@ -7175,7 +7175,7 @@ function formatFechaCorta(iso) {
   if (!iso) return "";
   const [y, m, d] = String(iso).split("-").map((x) => parseInt(x, 10));
   if (!y || !m || !d) return iso;
-  return d + " " + ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][m - 1] + " " + y;
+  return String(d).padStart(2, "0") + "/" + String(m).padStart(2, "0") + "/" + y;
 }
 function diasDesdeParo(iso) {
   if (!iso) return null;
