@@ -7689,7 +7689,7 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta, grup
               {catalogo.map((g, i) => <button key={g.nombre} className={i === gi ? "on" : ""} onClick={() => setGi(i)}>{g.nombre}</button>)}
             </div>
           )}
-          {hayCuadrillas && <CuadrillaPills claro value={cuadrilla} onChange={onCuadrilla} />}
+          {hayCuadrillas && <CuadrillaPills claro value={cuadrilla} onChange={onCuadrilla} fija={!editMode} />}
           <div className="dm-mes">
             <button onClick={() => moverMes(-1)} title="Mes anterior">◀</button>
             <b>{mesTxt}</b>
@@ -7776,8 +7776,16 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta, grup
 const OPERADORES_CAPRI_INICIAL = FLOTA_CAPRI.find((g) => g.etq && g.etq.nombres).equipos.map((n) => ({ nombre: n, cuadrilla: null }));
 const normNombreOp = (t) => String(t || "").replace(/\s+/g, " ").trim().toUpperCase();
 
-function CuadrillaPills({ value, onChange, claro }) {
+function CuadrillaPills({ value, onChange, claro, fija }) {
   const opts = [[0, "Todas"], [1, "Cuadrilla 1"], [2, "Cuadrilla 2"], [3, "Cuadrilla 3"]];
+  // Fuera del modo edición solo se muestra cuál cuadrilla está seleccionada; no se puede cambiar
+  if (fija) {
+    return (
+      <div className={"cu-pills fija" + (claro ? " claro" : "")}>
+        <span title="La cuadrilla se elige en el modo edición">{value ? "Cuadrilla " + value : "Todas las cuadrillas"}</span>
+      </div>
+    );
+  }
   return (
     <div className={"cu-pills" + (claro ? " claro" : "")}>
       {opts.map(([v, t]) => <button key={v} type="button" className={value === v ? "on" : ""} onClick={() => onChange(v)}>{t}</button>)}
@@ -7864,7 +7872,10 @@ function CapricornioPanel({ rows, onSave, editMode }) {
   const [roster, saveRoster] = useSharedData("cominvi-capricornio-operadores-v1", null);
   const [marks, saveMarks, , marksStatus] = useSharedData("cominvi-capricornio-disp-v1", {});
   const lista = Array.isArray(roster) ? roster : OPERADORES_CAPRI_INICIAL;
-  const [cuad, setCuad] = useState(0);
+  // La cuadrilla que se muestra se elige en el modo edición y queda guardada para todos; fuera de edición no se puede cambiar
+  const [cuadGuardada, saveCuadGuardada] = useSharedData("cominvi-capricornio-cuadrilla-v1", 0);
+  const cuad = [1, 2, 3].includes(Number(cuadGuardada)) ? Number(cuadGuardada) : 0;
+  const setCuad = (v) => { if (editMode) saveCuadGuardada(v); };
   const [grupo, setGrupo] = useState(FLOTA_CAPRI[0].nombre);
   const [admin, setAdmin] = useState(false);
   const catalogo = useMemo(() => {
@@ -7903,7 +7914,7 @@ function CapricornioPanel({ rows, onSave, editMode }) {
     if (!en || !en.soloLista) return null;
     return (
       <div className="cu-lado">
-        <CuadrillaPills value={cuad} onChange={setCuad} />
+        <CuadrillaPills value={cuad} onChange={setCuad} fija={!edit} />
         {edit && <button className="mc-add" onClick={() => setAdmin(true)}>Administrar operadores</button>}
       </div>
     );
@@ -7918,6 +7929,9 @@ function CapricornioPanel({ rows, onSave, editMode }) {
         .cu-pills.claro { background: #EEF2F7; border-radius: 2em; padding: .25em; gap: .2em; }
         .cu-pills.claro button { border-color: transparent; background: transparent; color: #52606D; font-size: .9em; }
         .cu-pills.claro button.on { background: #16202E; color: #fff; }
+        .cu-pills.fija span { border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; border-radius: 2em; padding: .3em .95em; font-size: .85em; font-weight: 700; }
+        .cu-pills.claro.fija { background: transparent; padding: 0; }
+        .cu-pills.claro.fija span { border-color: #D5DEEA; background: #EEF2F7; color: #16202E; font-size: .95em; }
         .cu-lado { display: flex; flex-direction: column; gap: .8em; }
       `}</style>
       <MantenimientoPanel
