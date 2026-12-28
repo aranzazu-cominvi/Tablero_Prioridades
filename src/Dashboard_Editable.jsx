@@ -6901,13 +6901,19 @@ function hoyIso() {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 
+// Operadores de Capricornio por cuadrilla (A = 1, B = 2, C = 3), según las listas de las 3 cuadrillas (28-dic-2026). La lista vigente vive en la BD (cominvi-capricornio-operadores-v1); esta es la inicial.
+const OPERADORES_CAPRI_DATOS = [
+  ["GRIMALDO OLVERA FRANCISCO EMIGDIO", 1], ["NAVA RODRIGUEZ RICARDO", 1], ["VILLA URRUTIA LUIS OCTAVIO", 1], ["LUMBRERAS CARDONA OSVALDO DANIEL", 1], ["GREGORIO ZURIEL GARCIA DAVILA", 1], ["HERNANDEZ CARDONA NESTOR HUGO", 1], ["DAVILA MARTINEZ ANGEL EFRAIN", 1], ["MONTEJANO MARTINEZ JUAN ALFREDO", 1], ["ROSALES GARCIA JOSE ALBERTO", 1], ["QUEVEDO TORRES FAUSTINO", 1], ["MOREIRA MONTOYA VICTOR ALBERTO", 1], ["JASSO ARELLANO BRAULIO", 1], ["RUBALCABA MAURICIO", 1], ["VALLES MOLINA VICTOR MANUEL", 1], ["ORTEGA RAMIREZ JOSE NOE", 1], ["CANELA MATEOS ADAN", 1],
+  ["ZUÑIGA CARRILLO RENATO", 2], ["MARTINEZ MACIAS LUIS ALBERTO", 2], ["RAMIREZ BRISEÑO LUIS FERNANDO", 2], ["MOLINA LOPEZ FRANCISCO JAVIER", 2], ["SERGIO ANDRES SANTA CRUZ", 2], ["MARTINEZ ZANDATE MANUEL", 2], ["RUVALCABA MEDINA EDUARDO", 2], ["VILLA LEON JOSE PABLO", 2], ["CASTAÑON JUAREZ ROGELIO", 2], ["HERNANDEZ AYALA MANUEL FERNANDO", 2], ["MARTINEZ DAVILA VICTOR", 2], ["ROJAS MACIAS MIGUEL DE JESUS", 2], ["AXEL NAVA SANTAMARIA", 2], ["HERNANDEZ AYALA CHRISTIAN", 2], ["MARIN DIAZ JUAN", 2], ["SONORA MENDEZ MANUEL", 2], ["RAMIREZ DE LA ROSA OSCAR OSVALDO", 2],
+  ["RODRIGUEZ MEDINA JOSE LUIS", 3], ["MARTINEZ DE LA GARZA OBED EDUARDO", 3], ["RINCON MAURICIO EDUARDO", 3], ["OBREGON CORONADO EDUARDO CESAR", 3], ["ESPINOZA CORDERO HUMBERTO", 3], ["NANCY JULIANA", 3], ["LIRA CAMACHO MIGUEL ANGEL", 3], ["PACHECO ALMEAN JUAN", 3], ["ROCHA DELGADO JAVIER ULISES", 3], ["MALDONADO MOTA CRUZ ALONSO", 3], ["DE LOS SANTOS HUGO GERARDO", 3], ["JACOBO CHAVEZ AURELIO ANTONIO", 3], ["VALLEJO PEREZ JOSE LUIS", 3], ["MANUEL ARTURO RUBIO AGUIRRE", 3], ["LUIS FERNANDO ESPINOZA", 3], ["LEON ABUNDES JESUS MANUEL", 3],
+];
 // Capricornio: familia Camión (CA-453 … CA-472, sin 467 ni 468) y lista de Operadores, con la misma tabla y comportamiento que Mantenimiento.
 // "etq" cambia solo los textos que dependen de la familia.
 const FLOTA_CAPRI = [
   { nombre: "Camión", alias: ["camion", "camiones"], equipos: ["CA-453", "CA-454", "CA-455", "CA-456", "CA-457", "CA-458", "CA-459", "CA-460", "CA-461", "CA-462", "CA-463", "CA-464", "CA-465", "CA-466", "CA-469", "CA-470", "CA-471", "CA-472"] },
   {
     nombre: "Operadores", alias: ["operadores", "operador"],
-    equipos: ["RENATO ZUÑIGA", "LUIS MARTINEZ", "FERNANDO BRISEÑO", "FRANCISCO JAVIER MOLINA", "OSCAR RAMIREZ", "MANUEL MARTINEZ", "EDUARDO RUBALCABA", "PABLO VILLA", "ROGELIO CASTAÑÓN", "CRISTIAN HERNANDEZ", "VICTOR MARTINEZ", "MIGUEL MACIAS", "AXEL NAVA", "ANDRES SANTA CRUZ", "JUAN MARIN", "MANUEL SONORA"],
+    equipos: OPERADORES_CAPRI_DATOS.map((d) => d[0]),
     etq: { nombres: true, personas: true, simple: true, q2: "Motivo del ausentismo", ph2: "Ej. Incapacidad, permiso, falta…", col: "Operador", kpiFs: "No disponibles", pct: "de los operadores disponibles", add: "+ Agregar operador", modalTitulo: "Agregar operador no disponible", q1: "¿Qué operador es?", sel: "Selecciona el operador…", todos: "Todos los operadores ya están como no disponibles.", ph: "Nombre del operador", vaciaT: "Operadores completos", vaciaS: "Sin operadores no disponibles" },
   },
 ];
@@ -7773,7 +7779,7 @@ function CapriDisponibilidadMes({ rows, catalogo, editMode, titulo, onAlta, grup
 }
 
 // ---- Capricornio: lista de operadores por cuadrilla (1, 2, 3) y panel completo ----
-const OPERADORES_CAPRI_INICIAL = FLOTA_CAPRI.find((g) => g.etq && g.etq.nombres).equipos.map((n) => ({ nombre: n, cuadrilla: null }));
+const OPERADORES_CAPRI_INICIAL = OPERADORES_CAPRI_DATOS.map((d) => ({ nombre: d[0], cuadrilla: d[1] }));
 const normNombreOp = (t) => String(t || "").replace(/\s+/g, " ").trim().toUpperCase();
 
 function CuadrillaPills({ value, onChange, claro, fija }) {
