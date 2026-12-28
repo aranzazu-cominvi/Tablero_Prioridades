@@ -6900,27 +6900,245 @@ function ParetoDemorasPanel({ data }) {
   );
 }
 
+// Tabla de equipos fuera de servicio: una familia a la vez, con carrusel infinito (flechas ▲ ▼, teclado y lista lateral)
+function MantCarrusel({ rows, editMode, updateCell, addFilaFamilia, deleteFila, economicoOptionsPorFamilia }) {
+  const fams = [];
+  rows.forEach((r, i) => {
+    let f = fams.find((x) => x.familia === r.familia);
+    if (!f) { f = { familia: r.familia, idx: [] }; fams.push(f); }
+    f.idx.push(i);
+  });
+  const n = fams.length;
+  const [st, setSt] = useState({ cur: 0, prev: null, dir: 1, k: 0 });
+  const nRef = useRef(n);
+  nRef.current = n;
+  const hoverRef = useRef(false);
+  const wrapRef = useRef(null);
+  const listRef = useRef(null);
+  const cur = Math.min(st.cur, Math.max(n - 1, 0));
+
+  // d = +1 siguiente (baja), -1 anterior (sube); "to" salta a una familia concreta
+  const go = (d, to) => setSt((s) => {
+    const m = nRef.current;
+    if (m < 2) return s;
+    const c = Math.min(s.cur, m - 1);
+    const nx = to != null ? to : (c + d + m) % m;
+    if (nx === c) return s;
+    return { cur: nx, prev: c, dir: to != null ? (nx > c ? 1 : -1) : d, k: s.k + 1 };
+  });
+
+  useEffect(() => {
+    if (st.prev == null) return undefined;
+    const t = setTimeout(() => setSt((s) => (s.k === st.k ? { ...s, prev: null } : s)), 620);
+    return () => clearTimeout(t);
+  }, [st.k]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      const t = e.target;
+      const tag = t && t.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || (t && t.isContentEditable)) return;
+      const w = wrapRef.current;
+      if (!(hoverRef.current || (w && w.contains(document.activeElement)))) return;
+      e.preventDefault();
+      go(e.key === "ArrowDown" ? 1 : -1);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    const l = listRef.current;
+    const el = l && l.children[cur];
+    if (!el) return;
+    l.scrollTo({ top: Math.max(0, el.offsetTop - l.clientHeight / 2 + el.offsetHeight / 2), behavior: "smooth" });
+  }, [cur]);
+
+  if (n === 0) return <div style={{ padding: 24, color: "#8492A6" }}>Sin familias registradas.</div>;
+
+  const fsDe = (f) => contarEconomicosFamilia(rows, f.familia);
+  const dirCls = st.dir > 0 ? "dn" : "up";
+
+  const renderFila = (i, k, ghost) => {
+    const r = rows[i];
+    const edit = editMode && !ghost;
+    const opts = economicoOptionsPorFamilia && economicoOptionsPorFamilia[r.familia];
+    return (
+      <div key={i} className={"mc-grid mc-row" + (edit ? " ed" : "")} style={ghost ? undefined : { animationDelay: 180 + k * 80 + "ms" }}>
+        <div className="mc-c">
+          {edit ? (
+            opts ? (
+              <select className="mant-input" style={{ textAlign: "center" }} value={r.economico} onChange={(e) => updateCell(i, "economico", e.target.value)}>
+                <option value="">Selecciona...</option>
+                {opts.map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+            ) : (
+              <input className="mant-input" style={{ textAlign: "center" }} value={r.economico} onChange={(e) => updateCell(i, "economico", e.target.value)} />
+            )
+          ) : (
+            r.economico ? <span className="mc-eco">{r.economico}</span> : null
+          )}
+        </div>
+        <div className="mc-c">
+          {edit ? (
+            <select className="mant-input" style={{ textAlign: "center" }} value={r.falla ? "si" : "no"} onChange={(e) => updateCell(i, "falla", e.target.value === "si")}>
+              <option value="no">✓</option>
+              <option value="si">✕</option>
+            </select>
+          ) : (
+            r.falla ? <span className="mc-x">✕</span> : null
+          )}
+        </div>
+        <div className="mc-c mc-l">
+          {edit ? <input className="mant-input" value={r.motivo} onChange={(e) => updateCell(i, "motivo", e.target.value)} /> : r.motivo}
+        </div>
+        <div className="mc-c mc-l">
+          {edit ? <input className="mant-input" value={r.estatus} onChange={(e) => updateCell(i, "estatus", e.target.value)} /> : r.estatus}
+        </div>
+        <div className="mc-c">
+          {edit ? (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <input className="mant-input" style={{ textAlign: "center", width: 60 }} type="number" value={r.avance ?? ""} onChange={(e) => updateCell(i, "avance", Number(e.target.value))} />%
+            </span>
+          ) : r.avance == null ? null : (
+            <div className="mc-av">
+              <div className="mc-bar"><i style={{ width: Math.max(0, Math.min(100, r.avance)) + "%", animationDelay: 380 + k * 80 + "ms" }} /></div>
+              <b>{r.avance}%</b>
+            </div>
+          )}
+        </div>
+        <div className="mc-c">
+          {edit ? (
+            <input className="mant-input" style={{ textAlign: "center" }} type="number" value={r.dias ?? ""} onChange={(e) => updateCell(i, "dias", Number(e.target.value))} />
+          ) : r.dias == null ? null : (
+            <span className={"mc-dias" + (r.hDias ? " hot" : "")}>{r.dias}</span>
+          )}
+        </div>
+        <div className="mc-c">
+          {edit ? (
+            <input className="mant-input" type="date" style={{ textAlign: "center" }} value={r.fecha} onChange={(e) => updateCell(i, "fecha", e.target.value)} />
+          ) : (
+            formatFechaLarga(r.fecha) || r.fecha
+          )}
+        </div>
+        {edit && (
+          <div className="mc-c">
+            <button className="mant-add-fila-btn" style={{ background: "#C0392B", marginTop: 0 }} onClick={() => deleteFila(i)}>Eliminar</button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderCard = (fi, ghost) => {
+    const f = fams[fi];
+    if (!f) return null;
+    const first = rows[f.idx[0]];
+    const fs = fsDe(f);
+    const disp = Number(first.disp) || 0;
+    const tot = disp + fs;
+    const pct = tot > 0 ? Math.round((disp / tot) * 100) : 0;
+    const edit = editMode && !ghost;
+    const vacia = !edit && f.idx.every((i) => !(rows[i].economico || "").trim());
+    return (
+      <div className="mc-card">
+        <div className="mc-side">
+          <div className="mc-tag">FAMILIA {String(fi + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}</div>
+          <div className="mc-fam">{f.familia}</div>
+          <div className="mc-kpis">
+            <div className="mc-kpi ok">
+              <b>
+                {edit ? (
+                  <input className="mant-input mc-disp-in" type="number" value={first.disp} onChange={(e) => updateCell(f.idx[0], "disp", Number(e.target.value))} />
+                ) : disp}
+              </b>
+              <span>Disponibles</span>
+            </div>
+            <div className="mc-kpi bad"><b>{fs}</b><span>Fuera de servicio</span></div>
+          </div>
+          <div className="mc-avail">
+            <div className="mc-avail-bar"><i style={{ width: pct + "%" }} /></div>
+            <span>{pct}% de la flotilla disponible</span>
+          </div>
+          {edit && <button className="mant-add-fila-btn" style={{ alignSelf: "flex-start" }} onClick={() => addFilaFamilia(f.familia)}>+ fila</button>}
+        </div>
+        <div className="mc-body">
+          <div className="mc-scrollx">
+            <div className={"mc-grid mc-head" + (edit ? " ed" : "")}>
+              <div>#Económico</div><div>Falla</div><div style={{ textAlign: "left" }}>Motivo</div><div style={{ textAlign: "left" }}>Estatus</div><div>Avance</div><div>Días F/S</div><div>Fecha de paro</div>{edit && <div />}
+            </div>
+            {vacia ? (
+              <div className="mc-empty" style={ghost ? undefined : { animationDelay: "200ms" }}>
+                <span className="mc-ok">✓</span>
+                <div><b>Flotilla disponible</b><small>Sin unidades fuera de servicio en esta familia</small></div>
+              </div>
+            ) : f.idx.map((i, k) => renderFila(i, k, ghost))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const prevF = fams[(cur - 1 + n) % n];
+  const nextF = fams[(cur + 1) % n];
+
+  return (
+    <div
+      className="mc-wrap"
+      ref={wrapRef}
+      tabIndex={0}
+      onMouseEnter={() => { hoverRef.current = true; }}
+      onMouseLeave={() => { hoverRef.current = false; }}
+    >
+      <div className="mc-rail">
+        <button className="mc-arrow" onClick={() => go(-1)} aria-label="Familia anterior" title="Familia anterior (↑)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6" /></svg>
+        </button>
+        <div className="mc-list" ref={listRef}>
+          {fams.map((f, fi) => {
+            const fs = fsDe(f);
+            return (
+              <button key={f.familia} className={"mc-chip" + (fi === cur ? " on" : "")} onClick={() => go(0, fi)}>
+                <i className={fs > 0 ? "bad" : "ok"} />
+                <span>{f.familia}</span>
+                <em className={fs > 0 ? "bad" : "ok"}>{fs}</em>
+              </button>
+            );
+          })}
+        </div>
+        <button className="mc-arrow" onClick={() => go(1)} aria-label="Familia siguiente" title="Familia siguiente (↓)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <div className="mc-hint">Usa ↑ ↓ del teclado</div>
+      </div>
+
+      <div className="mc-main">
+        {n > 1 && (
+          <button className="mc-peek" onClick={() => go(-1)}>
+            <span>▲</span><b>{prevF.familia}</b><em>{fsDe(prevF)} F/S</em>
+          </button>
+        )}
+        <div className="mc-stage">
+          {st.prev != null && fams[st.prev] && (
+            <div key={"o" + st.k} className={"mc-layer out " + dirCls}>{renderCard(st.prev, true)}</div>
+          )}
+          <div key={"i" + st.k} className={"mc-layer in " + (st.k ? dirCls : "d0")}>{renderCard(cur, false)}</div>
+        </div>
+        {n > 1 && (
+          <button className="mc-peek" onClick={() => go(1)}>
+            <span>▼</span><b>{nextF.familia}</b><em>{fsDe(nextF)} F/S</em>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function MantenimientoPanel({ rows, onSave, editMode, tituloTabla, tituloGrafica, economicoOptionsPorFamilia }) {
   const resumen = resumenFlotilla(rows);
   const totalDisp = resumen.reduce((a, f) => a + f.disp, 0);
   const totalFs = resumen.reduce((a, f) => a + f.fs, 0);
-
-  const spans = rows.map((r, i) => {
-    if (i > 0 && rows[i - 1].familia === r.familia) return 0;
-    let count = 1;
-    while (rows[i + count] && rows[i + count].familia === r.familia) count++;
-    return count;
-  });
-
-  let familyIndex = -1;
-  let lastFamilia = null;
-  const familyParity = rows.map((r) => {
-    if (r.familia !== lastFamilia) {
-      familyIndex++;
-      lastFamilia = r.familia;
-    }
-    return familyIndex % 2;
-  });
 
   function updateCell(i, field, value) {
     const nuevo = rows.map((r, idx) => (idx === i ? { ...r, [field]: value } : r));
@@ -7005,6 +7223,97 @@ function MantenimientoPanel({ rows, onSave, editMode, tituloTabla, tituloGrafica
         .mant-tooltip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
         .mant-tooltip-name { color: #64748B; flex: 1; }
         .mant-tooltip-num { font-weight: 600; color: #16202E; }
+
+        .mc-wrap { display: flex; gap: 20px; align-items: flex-start; outline: none; }
+        .mc-rail { width: 196px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 12px; }
+        .mc-arrow {
+          height: 38px; border: none; border-radius: 12px; cursor: pointer; color: #fff;
+          background: linear-gradient(135deg, #1B2B44, #2E6FC4); box-shadow: 0 6px 16px rgba(46,111,196,0.32);
+          display: flex; align-items: center; justify-content: center; transition: transform .18s, box-shadow .18s;
+        }
+        .mc-arrow:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(46,111,196,0.42); }
+        .mc-arrow:active { transform: scale(.94); }
+        .mc-list { display: flex; flex-direction: column; gap: 6px; max-height: 372px; overflow-y: auto; position: relative; padding: 4px 10px 8px 2px; scrollbar-width: none; }
+        .mc-list::-webkit-scrollbar { display: none; }
+        .mc-chip {
+          display: flex; align-items: center; gap: 9px; text-align: left; border: 1px solid #E7ECF2; background: #F7F9FC;
+          border-radius: 10px; padding: 9px 11px; cursor: pointer; color: #52606D; font-size: 13.5px; font-weight: 600;
+          font-family: 'Inter', sans-serif; transition: all .25s;
+        }
+        .mc-chip span { flex: 1; line-height: 1.15; }
+        .mc-chip i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .mc-chip i.ok { background: #1F9254; } .mc-chip i.bad { background: #C0392B; }
+        .mc-chip em { font-style: normal; font-size: 12px; font-weight: 700; min-width: 22px; text-align: center; border-radius: 20px; padding: 2px 7px; }
+        .mc-chip em.ok { background: #E3F5EB; color: #1F9254; } .mc-chip em.bad { background: #FBE4E1; color: #C0392B; }
+        .mc-chip:hover { background: #EEF3FA; border-color: #C9D6E8; }
+        .mc-chip.on { background: #16202E; color: #fff; border-color: #16202E; transform: translateX(6px); box-shadow: 0 8px 18px rgba(22,32,46,0.28); }
+        .mc-chip.on em.ok { background: rgba(52,194,138,.22); color: #5EE3AE; } .mc-chip.on em.bad { background: rgba(255,122,107,.22); color: #FF9A8C; }
+        .mc-hint { font-size: 11px; color: #8492A6; text-align: center; letter-spacing: .3px; }
+        .mc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+        .mc-peek {
+          display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px dashed #D5DEEA; background: transparent;
+          border-radius: 12px; height: 34px; cursor: pointer; color: #8492A6; font-size: 13px; opacity: .7; transition: all .2s;
+          -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+        }
+        .mc-peek:hover { opacity: 1; color: #16202E; background: #F3F6FB; }
+        .mc-peek b { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: .3px; }
+        .mc-peek em { font-style: normal; font-size: 11.5px; }
+        .mc-stage { position: relative; perspective: 1500px; min-height: 300px; }
+        .mc-layer { transform-origin: 50% 50%; will-change: transform, opacity; }
+        .mc-layer.out { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
+        .mc-layer.in.dn { animation: mc-in-dn .62s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-layer.in.up { animation: mc-in-up .62s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-layer.in.d0 { animation: mc-in-d0 .6s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-layer.out.dn { animation: mc-out-dn .5s cubic-bezier(.55,0,.8,.4) forwards; }
+        .mc-layer.out.up { animation: mc-out-up .5s cubic-bezier(.55,0,.8,.4) forwards; }
+        @keyframes mc-in-dn { from { opacity: 0; transform: translateY(110px) rotateX(-24deg) scale(.93); filter: blur(8px); } }
+        @keyframes mc-in-up { from { opacity: 0; transform: translateY(-110px) rotateX(24deg) scale(.93); filter: blur(8px); } }
+        @keyframes mc-in-d0 { from { opacity: 0; transform: translateY(26px) scale(.98); } }
+        @keyframes mc-out-dn { to { opacity: 0; transform: translateY(-110px) rotateX(24deg) scale(.93); filter: blur(8px); } }
+        @keyframes mc-out-up { to { opacity: 0; transform: translateY(110px) rotateX(-24deg) scale(.93); filter: blur(8px); } }
+        .mc-card { display: flex; border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid #E1E8F1; box-shadow: 0 22px 50px rgba(22,32,46,0.16); min-height: 300px; }
+        .mc-side {
+          width: 270px; flex-shrink: 0; padding: 24px 22px; display: flex; flex-direction: column; gap: 14px; color: #fff;
+          background: radial-gradient(circle at 15% 0%, #2E4F82 0%, #16202E 62%);
+        }
+        .mc-tag { font-size: 11px; letter-spacing: 2px; color: #9FB4D4; font-weight: 600; }
+        .mc-fam { font-family: 'Barlow Condensed', sans-serif; font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: .3px; }
+        .mc-kpis { display: flex; gap: 12px; margin-top: 4px; }
+        .mc-kpi { flex: 1; border-radius: 14px; padding: 10px 12px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; }
+        .mc-kpi b { font-family: 'Barlow Condensed', sans-serif; font-size: 52px; line-height: 1; font-weight: 700; }
+        .mc-kpi span { font-size: 11.5px; color: #B7C5DB; margin-top: 4px; }
+        .mc-kpi.ok b { color: #5EE3AE; } .mc-kpi.bad b { color: #FF8F80; }
+        .mc-disp-in { color: #5EE3AE !important; font-family: 'Barlow Condensed', sans-serif !important; font-size: 40px !important; width: 74px; background: rgba(255,255,255,.08) !important; border-radius: 8px; }
+        .mc-avail { margin-top: auto; }
+        .mc-avail-bar { height: 8px; border-radius: 8px; background: rgba(255,122,107,.5); overflow: hidden; }
+        .mc-avail-bar i { display: block; height: 100%; background: linear-gradient(90deg, #34C28A, #5EE3AE); border-radius: 8px; animation: mc-grow .9s .25s cubic-bezier(.22,1,.36,1) backwards; transform-origin: left; }
+        .mc-avail span { display: block; font-size: 12px; color: #B7C5DB; margin-top: 7px; }
+        .mc-body { flex: 1; min-width: 0; display: flex; }
+        .mc-scrollx { flex: 1; overflow-x: auto; display: flex; flex-direction: column; }
+        .mc-grid { display: grid; grid-template-columns: 104px 56px minmax(150px,1.25fr) minmax(150px,1.25fr) 150px 82px 132px; min-width: 800px; align-items: center; }
+        .mc-grid.ed { grid-template-columns: 112px 64px minmax(110px,1.2fr) minmax(110px,1.2fr) 112px 70px 150px 78px; min-width: 890px; gap: 8px; }
+        .mc-head { background: #16202E; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 15px; text-align: center; padding: 12px 14px; gap: 10px; letter-spacing: .3px; }
+        .mc-row { padding: 14px 14px; gap: 10px; border-bottom: 1px solid #EEF2F8; font-size: 14.5px; color: #334155; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-row:nth-child(even) { background: #F8FAFD; }
+        .mc-row:hover { background: #EEF4FC; }
+        @keyframes mc-row-in { from { opacity: 0; transform: translateX(34px); } }
+        .mc-c { text-align: center; min-width: 0; }
+        .mc-c.mc-l { text-align: left; line-height: 1.3; }
+        .mc-eco { display: inline-block; font-weight: 700; color: #16202E; background: #EAF0F8; border-radius: 8px; padding: 5px 10px; letter-spacing: .3px; }
+        .mc-x { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 50%; background: #FBE4E1; color: #C0392B; font-weight: 700; font-size: 13px; }
+        .mc-av { display: flex; align-items: center; gap: 8px; }
+        .mc-bar { flex: 1; height: 8px; border-radius: 8px; background: #E4EAF3; overflow: hidden; }
+        .mc-bar i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #2E6FC4, #5BA0F2); transform-origin: left; animation: mc-grow .9s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-av b { font-size: 13px; color: #16202E; min-width: 38px; text-align: right; }
+        @keyframes mc-grow { from { transform: scaleX(0); } }
+        .mc-dias { display: inline-block; min-width: 38px; border-radius: 20px; padding: 4px 10px; background: #EEF2F7; font-weight: 700; color: #334155; }
+        .mc-dias.hot { background: #FBE4E1; color: #C0392B; }
+        .mc-empty { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 40px 20px; animation: mc-row-in .55s cubic-bezier(.22,1,.36,1) backwards; }
+        .mc-ok { width: 56px; height: 56px; border-radius: 50%; background: #E3F5EB; color: #1F9254; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; }
+        .mc-empty b { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 26px; color: #16202E; }
+        .mc-empty small { color: #8492A6; font-size: 13px; }
+        @media (max-width: 1000px) { .mc-wrap { flex-direction: column; } .mc-rail { width: 100%; position: static; flex-direction: row; flex-wrap: wrap; } .mc-list { flex-direction: row; max-height: none; flex-wrap: wrap; flex: 1; } .mc-hint { display: none; } .mc-card { flex-direction: column; } .mc-side { width: auto; } }
+        @media (prefers-reduced-motion: reduce) { .mc-layer, .mc-row, .mc-bar i, .mc-avail-bar i, .mc-empty { animation: none !important; } }
       `}</style>
 
       <div className="mant-panel">
@@ -7013,135 +7322,7 @@ function MantenimientoPanel({ rows, onSave, editMode, tituloTabla, tituloGrafica
           <div className="mant-panel-caption">Disponibilidad de equipos y pendientes por unidad</div>
         </div>
 
-        <div className="mant-scroll">
-          <table className="mant-table">
-            <thead>
-              <tr>
-                <th>Familia</th>
-                <th>Disp.</th>
-                <th>F/S</th>
-                <th>#Económico</th>
-                <th>MP</th>
-                <th>Falla</th>
-                <th style={{ textAlign: "left" }}>Motivo</th>
-                <th style={{ textAlign: "left" }}>Estatus</th>
-                <th>Avance</th>
-                <th>Días F/S</th>
-                <th>Fecha de paro</th>
-                {editMode && <th></th>}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} className={familyParity[i] === 1 ? "mant-row-alt" : ""}>
-                  {spans[i] > 0 && (
-                    <>
-                      <td className="mant-fam" rowSpan={spans[i]}>
-                        {r.familia}
-                        {editMode && (
-                          <div>
-                            <button className="mant-add-fila-btn" onClick={() => addFilaFamilia(r.familia)}>+ fila</button>
-                          </div>
-                        )}
-                      </td>
-                      <td rowSpan={spans[i]}>
-                        {editMode ? (
-                          <input
-                            className="mant-input"
-                            style={{ textAlign: "center", width: 54 }}
-                            type="number"
-                            value={r.disp}
-                            onChange={(e) => updateCell(i, "disp", Number(e.target.value))}
-                          />
-                        ) : (
-                          r.disp
-                        )}
-                      </td>
-                      <td rowSpan={spans[i]}>{contarEconomicosFamilia(rows, r.familia)}</td>
-                    </>
-                  )}
-                  <td>
-                    {editMode ? (
-                      economicoOptionsPorFamilia && economicoOptionsPorFamilia[r.familia] ? (
-                        <select className="mant-input" style={{ textAlign: "center" }} value={r.economico} onChange={(e) => updateCell(i, "economico", e.target.value)}>
-                          <option value="">Selecciona...</option>
-                          {economicoOptionsPorFamilia[r.familia].map((opt) => (
-                            <option key={opt} value={opt}>{opt}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input className="mant-input" style={{ textAlign: "center" }} value={r.economico} onChange={(e) => updateCell(i, "economico", e.target.value)} />
-                      )
-                    ) : (
-                      r.economico
-                    )}
-                  </td>
-                  <td>
-                    {editMode ? (
-                      <select className="mant-input" style={{ textAlign: "center" }} value={r.mp ? "si" : "no"} onChange={(e) => updateCell(i, "mp", e.target.value === "si")}>
-                        <option value="no">✕</option>
-                        <option value="si">✓</option>
-                      </select>
-                    ) : (
-                      r.mp ? "✓" : ""
-                    )}
-                  </td>
-                  <td>
-                    {editMode ? (
-                      <select className="mant-input" style={{ textAlign: "center" }} value={r.falla ? "si" : "no"} onChange={(e) => updateCell(i, "falla", e.target.value === "si")}>
-                        <option value="no">✓</option>
-                        <option value="si">✕</option>
-                      </select>
-                    ) : (
-                      r.falla ? "✕" : ""
-                    )}
-                  </td>
-                  <td className="mant-left">
-                    {editMode ? (
-                      <input className="mant-input" value={r.motivo} onChange={(e) => updateCell(i, "motivo", e.target.value)} />
-                    ) : (
-                      r.motivo
-                    )}
-                  </td>
-                  <td className={`mant-left ${r.hEstatus ? "mant-hl" : ""}`}>
-                    {editMode ? (
-                      <input className="mant-input" value={r.estatus} onChange={(e) => updateCell(i, "estatus", e.target.value)} />
-                    ) : (
-                      r.estatus
-                    )}
-                  </td>
-                  <td>
-                    {editMode ? (
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <input className="mant-input" style={{ textAlign: "center", width: 60 }} type="number" value={r.avance ?? ""} onChange={(e) => updateCell(i, "avance", Number(e.target.value))} />
-                        %
-                      </span>
-                    ) : r.avance == null ? "" : `${r.avance}%`}
-                  </td>
-                  <td className={r.hDias ? "mant-hl-red" : ""}>
-                    {editMode ? (
-                      <input className="mant-input" style={{ textAlign: "center" }} type="number" value={r.dias ?? ""} onChange={(e) => updateCell(i, "dias", Number(e.target.value))} />
-                    ) : (
-                      r.dias ?? ""
-                    )}
-                  </td>
-                  <td>
-                    {editMode ? (
-                      <input className="mant-input" type="date" style={{ textAlign: "center" }} value={r.fecha} onChange={(e) => updateCell(i, "fecha", e.target.value)} />
-                    ) : (
-                      formatFechaLarga(r.fecha) || r.fecha
-                    )}
-                  </td>
-                  {editMode && (
-                    <td>
-                      <button className="mant-add-fila-btn" style={{ background: "#C0392B" }} onClick={() => deleteFila(i)}>Eliminar</button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} addFilaFamilia={addFilaFamilia} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} />
       </div>
 
       <div className="mant-panel">
