@@ -7640,11 +7640,6 @@ function MantenimientoPanel({ rows: rowsIn, onSave: onSaveRaw, editMode, tituloT
       `}</style>
 
       <div className="mant-panel">
-        <div className="mant-panel-head">
-          <div className="mant-panel-title">{tituloTabla || "Flotilla — Estatus de mantenimiento"}</div>
-          <div className="mant-panel-caption">Disponibilidad de equipos y pendientes por unidad</div>
-        </div>
-
         <MantCarrusel rows={rows} editMode={editMode} updateCell={updateCell} onAddRegistro={agregarRegistro} deleteFila={deleteFila} economicoOptionsPorFamilia={economicoOptionsPorFamilia} />
       </div>
 
