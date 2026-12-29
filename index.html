@@ -7936,6 +7936,23 @@ function CapricornioPanel({ rows, onSave, editMode }) {
       const nombre = Object.keys(m2).find((k) => k.toUpperCase() === u);
       if (nombre && m2[nombre] && m2[nombre][hoyK] === 1) { m2[nombre] = { ...m2[nombre], [hoyK]: 0 }; cambio = true; }
     });
+    // Si se da de alta una unidad (o se cambia su fecha de paro), queda ✕ desde esa fecha hasta hoy, aunque un día quedara corregido a disponible por una baja anterior
+    const fechaPrev = {};
+    rows.forEach((r) => { fechaPrev[String(r.economico || "").trim().toUpperCase()] = r.fecha || ""; });
+    nuevo.forEach((r) => {
+      const eco = String(r.economico || "").trim();
+      const f = String(r.fecha || "");
+      if (!eco || !/^\d{4}-\d{2}-\d{2}$/.test(f)) return;
+      if (fechaPrev[eco.toUpperCase()] === f) return;
+      const nombre = Object.keys(m2).find((k) => k.toUpperCase() === eco.toUpperCase()) || eco;
+      const dias = { ...(m2[nombre] || {}) };
+      const d = new Date(+f.slice(0, 4), +f.slice(5, 7) - 1, +f.slice(8, 10), 12);
+      for (let i = 0; i < 400 && dispKey(d.getFullYear(), d.getMonth(), d.getDate()) <= hoyK; i++) {
+        dias[dispKey(d.getFullYear(), d.getMonth(), d.getDate())] = 1;
+        d.setDate(d.getDate() + 1);
+      }
+      m2[nombre] = dias; cambio = true;
+    });
     if (cambio) saveMarks(m2);
     onSave(nuevo);
   };
