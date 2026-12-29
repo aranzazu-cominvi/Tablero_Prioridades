@@ -1,11 +1,11 @@
 {
- "generado": "06:50",
- "corte": "2026-12-28",
+ "generado": "06:47",
+ "corte": "2026-12-29",
  "ayer": "2026-12-26",
  "activos": {
-  "total": 387,
-  "O": 304,
-  "A": 83,
+  "total": 385,
+  "O": 303,
+  "A": 82,
   "deps": [
    [
     "Operaciones",
@@ -14,8 +14,8 @@
    ],
    [
     "Mantenimiento",
-    97,
-    77
+    96,
+    76
    ],
    [
     "Recursos Humanos",
@@ -29,7 +29,7 @@
    ],
    [
     "Calidad",
-    12,
+    11,
     0
    ],
    [
@@ -40,26 +40,26 @@
   ]
  },
  "bajas": {
-  "ini": "2026-12-22",
-  "fin": "2026-12-28",
-  "total": 2,
+  "ini": "2026-12-23",
+  "fin": "2026-12-29",
+  "total": 3,
   "O": 2,
-  "A": 0,
+  "A": 1,
   "cats": [
    [
-    "Operador de Jumbo Anclador",
+    "Auxiliar de Calidad",
     1
    ],
    [
-    "Perforista Máquina de Pierna",
+    "Mecánico",
+    1
+   ],
+   [
+    "Operador de Jumbo Anclador",
     1
    ]
   ],
   "dias": [
-   [
-    "2026-12-22",
-    1
-   ],
    [
     "2026-12-23",
     0
@@ -82,6 +82,10 @@
    ],
    [
     "2026-12-28",
+    2
+   ],
+   [
+    "2026-12-29",
     0
    ]
   ]
@@ -141,13 +145,13 @@
  "puebleFecha": "26/12/2026",
  "esperado": {
   "pendiente": true,
-  "plantilla": 387,
-  "fecha": "2026-12-28"
+  "plantilla": 385,
+  "fecha": "2026-12-29"
  },
  "aus": {
   "O": {
-   "mes": 4.15,
-   "perdidos": 222,
+   "mes": 4.13,
+   "perdidos": 221,
    "planeados": 5345,
    "prev": 3.76,
    "ytd": 4.18
@@ -162,13 +166,16 @@
  },
  "rot": {
   "meta": 4,
-  "mes": 2.97,
+  "y": 2026,
+  "m": 12,
+  "curso": true,
+  "mes": 3.47,
   "plantilla": 402,
   "altas": 2,
-  "bajas": 12,
+  "bajas": 14,
   "nocuentan": 4,
-  "O": 3.14,
-  "A": 2.33,
+  "O": 3.46,
+  "A": 3.49,
   "serie": [
    [
     2026,
@@ -239,13 +246,10 @@
    [
     2026,
     12,
-    2.97,
-    12
+    3.47,
+    14
    ]
-  ],
-  "y": 2026,
-  "m": 12,
-  "curso": true
+  ]
  },
  "rec": {
   "vacantes": 3,
@@ -441,7 +445,7 @@
   }
  ],
  "fuente": {
-  "bd": 1798416264761,
-  "snap": 1798394570756
+  "bd": 1798502659166,
+  "snap": 1798502666419
  }
 }
